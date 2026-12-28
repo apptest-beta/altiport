@@ -1,0 +1,12 @@
+[package]
+name = "common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+bevy = { workspace = true }
+geo = { path = "../geo" }
+sim = { path = "../sim" }
+world = { path = "../world" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

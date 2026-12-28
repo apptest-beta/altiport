@@ -1,0 +1,16 @@
+[package]
+name = "fgsys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+fdm = { path = "../fdm" }
+nasal = { path = "../nasal" }
+avionics = { path = "../avionics" }
+geo = { path = "../geo" }
+glam = "0.33"
+sim = { path = "../sim" }
+[dev-dependencies]
+world = { path = "../world" }
+canvas = { path = "../canvas" }
+image = { version = "0.25", default-features = false, features = ["png"] }

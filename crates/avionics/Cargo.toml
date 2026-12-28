@@ -1,0 +1,10 @@
+[package]
+name = "avionics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+fdm = { path = "../fdm" }
+geo = { path = "../geo" }
+sim = { path = "../sim" }
+glam = "0.33"

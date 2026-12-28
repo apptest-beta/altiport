@@ -1,0 +1,4 @@
+//! Says for each map tile of water around a place what came of it: lat lon [tiles around].
+fn main() { let v: Vec<f64> = std::env::args().skip(1).map(|a| a.parse().unwrap()).collect(); let w = world::World::open(std::path::Path::new("data/cache"), false); let c = geo::Tile::at(v[0], v[1], 14); let n = v[2] as i64;
+    let jobs: Vec<_> = (-n..=n).flat_map(|j| (-n..=n).map(move |i| (i, j))).map(|(i, j)| (i, j, w.water(geo::Tile { z: 14, x: (c.x as i64 + i) as _, y: (c.y as i64 + j) as _ }, 0.0))).collect();
+    for (i, j, job) in jobs { let t = std::time::Instant::now(); let r = loop { if let Some(r) = job.poll() { break Some(r) } if t.elapsed().as_secs() > 60 { break None } std::thread::sleep(std::time::Duration::from_millis(20)) }; match r { None => println!("{i:3} {j:3} never came"), Some(Err(e)) => println!("{i:3} {j:3} failed: {e}"), Some(Ok(l)) => println!("{i:3} {j:3} {} waters", l.len()) } } }

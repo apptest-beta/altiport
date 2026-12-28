@@ -1,0 +1,26 @@
+[package]
+name = "altiport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+default-run = "altiport"
+[dependencies]
+bevy = { workspace = true }
+common = { path = "../common" }
+geo = { path = "../geo" }
+fdm = { path = "../fdm" }
+nasal = { path = "../nasal" }
+avionics = { path = "../avionics" }
+fgsys = { path = "../fgsys" }
+fgmodel = { path = "../fgmodel" }
+world = { path = "../world" }
+planeview = { path = "../planeview" }
+terrain = { path = "../terrain" }
+scenery = { path = "../scenery" }
+sky = { path = "../sky" }
+pilot = { path = "../pilot" }
+sound = { path = "../sound" }
+ui = { path = "../ui" }
+atc = { path = "../atc" }
+serde_json = "1"
+sim = { path = "../sim" }

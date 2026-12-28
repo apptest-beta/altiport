@@ -1,0 +1,431 @@
+{
+ "zero": [
+  "zero.wav"
+ ],
+ "one": [
+  "one.wav"
+ ],
+ "two": [
+  "two.wav"
+ ],
+ "three": [
+  "three.wav"
+ ],
+ "four": [
+  "four.wav"
+ ],
+ "five": [
+  "five.wav"
+ ],
+ "six": [
+  "six.wav"
+ ],
+ "seven": [
+  "seven.wav"
+ ],
+ "eight": [
+  "eight.wav"
+ ],
+ "nine": [
+  "nine.wav"
+ ],
+ "alpha": [
+  "alpha.wav"
+ ],
+ "bravo": [
+  "bravo.wav"
+ ],
+ "charlie": [
+  "charlie.wav"
+ ],
+ "delta": [
+  "delta.wav"
+ ],
+ "echo": [
+  "echo.wav"
+ ],
+ "foxtrot": [
+  "foxtrot.wav"
+ ],
+ "golf": [
+  "golf.wav"
+ ],
+ "hotel": [
+  "hotel.wav"
+ ],
+ "india": [
+  "india.wav"
+ ],
+ "juliet": [
+  "juliet.wav"
+ ],
+ "kilo": [
+  "kilo.wav"
+ ],
+ "lima": [
+  "lima.wav"
+ ],
+ "mike": [
+  "mike.wav"
+ ],
+ "november": [
+  "november.wav"
+ ],
+ "oscar": [
+  "oscar.wav"
+ ],
+ "papa": [
+  "papa.wav"
+ ],
+ "quebec": [
+  "quebec.wav"
+ ],
+ "romeo": [
+  "romeo.wav"
+ ],
+ "sierra": [
+  "sierra.wav"
+ ],
+ "tango": [
+  "tango.wav"
+ ],
+ "uniform": [
+  "uniform.wav"
+ ],
+ "victor": [
+  "victor.wav"
+ ],
+ "whiskey": [
+  "whiskey.wav"
+ ],
+ "xray": [
+  "xray.wav"
+ ],
+ "yankee": [
+  "yankee.wav"
+ ],
+ "zulu": [
+  "zulu.wav"
+ ],
+ "ten": [
+  "ten.wav"
+ ],
+ "eleven": [
+  "eleven.wav"
+ ],
+ "twelve": [
+  "twelve.wav"
+ ],
+ "thirteen": [
+  "thirteen.wav"
+ ],
+ "fourteen": [
+  "fourteen.wav"
+ ],
+ "fifteen": [
+  "fifteen.wav"
+ ],
+ "sixteen": [
+  "sixteen.wav"
+ ],
+ "seventeen": [
+  "seventeen.wav"
+ ],
+ "eighteen": [
+  "eighteen.wav"
+ ],
+ "nineteen": [
+  "nineteen.wav"
+ ],
+ "twenty": [
+  "twenty.wav"
+ ],
+ "thirty": [
+  "thirty.wav"
+ ],
+ "forty": [
+  "forty.wav"
+ ],
+ "fifty": [
+  "fifty.wav"
+ ],
+ "sixty": [
+  "sixty.wav"
+ ],
+ "seventy": [
+  "seventy.wav"
+ ],
+ "eighty": [
+  "eighty.wav"
+ ],
+ "ninety": [
+  "ninety.wav"
+ ],
+ "hundred": [
+  "hundred.wav"
+ ],
+ "thousand": [
+  "thousand.wav"
+ ],
+ "good morning": [
+  "good-morning.wav"
+ ],
+ "good afternoon": [
+  "good-afternoon.wav"
+ ],
+ "good evening": [
+  "good-evening.wav"
+ ],
+ "hello": [
+  "hello.wav"
+ ],
+ "welcome": [
+  "welcome.wav"
+ ],
+ "connecting": [
+  "connecting.wav"
+ ],
+ "connected": [
+  "connected.wav"
+ ],
+ "disconnected": [
+  "disconnected.wav"
+ ],
+ "connection failed": [
+  "connection-failed.wav"
+ ],
+ "one moment please": [
+  "one-moment-please.wav"
+ ],
+ "hang on a second": [
+  "hang-on-a-second.wav"
+ ],
+ "goodbye": [
+  "goodbye.wav"
+ ],
+ "please try again later": [
+  "please-try-again-later.wav"
+ ],
+ "please try again": [
+  "please-try-again.wav"
+ ],
+ "an error has occurred": [
+  "an-error-has-occurred.wav"
+ ],
+ "are you still there": [
+  "are-you-still-there.wav"
+ ],
+ "shall i try again": [
+  "shall-i-try-again.wav"
+ ],
+ "access granted": [
+  "access-granted.wav"
+ ],
+ "access denied": [
+  "access-denied.wav"
+ ],
+ "cancelled": [
+  "cancelled.wav"
+ ],
+ "initiated": [
+  "initiated.wav"
+ ],
+ "initiating": [
+  "initiating.wav"
+ ],
+ "in service": [
+  "in-service.wav"
+ ],
+ "power failure": [
+  "power-failure.wav"
+ ],
+ "im sorry": [
+  "im-sorry.wav"
+ ],
+ "minutes": [
+  "minutes.wav"
+ ],
+ "minute": [
+  "minute.wav"
+ ],
+ "seconds": [
+  "seconds.wav"
+ ],
+ "second": [
+  "second.wav"
+ ],
+ "hours": [
+  "hours.wav"
+ ],
+ "clear": [
+  "clear.wav"
+ ],
+ "open": [
+  "open.wav"
+ ],
+ "locked": [
+  "locked.wav"
+ ],
+ "unlocked": [
+  "unlocked.wav"
+ ],
+ "on": [
+  "on.wav"
+ ],
+ "off": [
+  "off.wav"
+ ],
+ "now": [
+  "now.wav"
+ ],
+ "available": [
+  "available.wav"
+ ],
+ "unavailable": [
+  "unavailable.wav"
+ ],
+ "activated": [
+  "activated.wav"
+ ],
+ "removed": [
+  "removed.wav"
+ ],
+ "added": [
+  "added.wav"
+ ],
+ "steady": [
+  "steady.wav"
+ ],
+ "slow": [
+  "slow.wav"
+ ],
+ "slowly": [
+  "slowly.wav"
+ ],
+ "moving": [
+  "moving.wav"
+ ],
+ "up": [
+  "up.wav"
+ ],
+ "down": [
+  "down.wav"
+ ],
+ "back": [
+  "back.wav"
+ ],
+ "front": [
+  "front.wav"
+ ],
+ "side": [
+  "side.wav"
+ ],
+ "door": [
+  "door.wav"
+ ],
+ "doors": [
+  "doors.wav"
+ ],
+ "window": [
+  "window.wav"
+ ],
+ "lights": [
+  "lights.wav"
+ ],
+ "station": [
+  "station.wav"
+ ],
+ "maintenance": [
+  "maintenance.wav"
+ ],
+ "security": [
+  "security.wav"
+ ],
+ "operations": [
+  "operations.wav"
+ ],
+ "weather": [
+  "weather.wav"
+ ],
+ "traffic": [
+  "traffic.wav"
+ ],
+ "position": [
+  "position.wav"
+ ],
+ "emergency": [
+  "emergency.wav"
+ ],
+ "time": [
+  "time.wav"
+ ],
+ "north": [
+  "north.wav"
+ ],
+ "northeast": [
+  "northeast.wav"
+ ],
+ "east": [
+  "east.wav"
+ ],
+ "southeast": [
+  "southeast.wav"
+ ],
+ "south": [
+  "south.wav"
+ ],
+ "southwest": [
+  "southwest.wav"
+ ],
+ "west": [
+  "west.wav"
+ ],
+ "northwest": [
+  "northwest.wav"
+ ],
+ "and": [
+  "and.wav"
+ ],
+ "is": [
+  "is.wav"
+ ],
+ "has been": [
+  "has-been.wav"
+ ],
+ "thank you": [
+  "thank-you.wav"
+ ],
+ "is not yet connected": [
+  "is-not-yet-connected.wav"
+ ],
+ "thank you for your patience": [
+  "thank-you-for-your-patience.wav"
+ ],
+ "thank you for your cooperation": [
+  "thank-you-for-your-cooperation.wav"
+ ],
+ "please wait a moment": [
+  "please-wait-a-moment.wav"
+ ],
+ "please hold": [
+  "please-hold.wav"
+ ],
+ "were sorry": [
+  "were-sorry.wav"
+ ],
+ "your attention is required": [
+  "your-attention-is-required.wav"
+ ],
+ "i dont understand": [
+  "i-dont-understand.wav"
+ ],
+ "something is terribly wrong": [
+  "something-is-terribly-wrong.wav"
+ ],
+ "do you wish to continue": [
+  "do-you-wish-to-continue.wav"
+ ],
+ "no": [
+  "no.wav"
+ ]
+}

@@ -1,0 +1,2 @@
+# Runs a program below normal priority on the efficiency cores, where nothing has crashed at random so far:  gently.ps1 node some.mjs args
+$p = Start-Process -FilePath $args[0] -ArgumentList ($args[1..($args.Length-1)]) -NoNewWindow -PassThru; try { $p.PriorityClass = 'BelowNormal'; if([Environment]::ProcessorCount -eq 32){ $p.ProcessorAffinity = [IntPtr]4294901760 } } catch {}; $null = $p.Handle; $p.WaitForExit(); exit $p.ExitCode

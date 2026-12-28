@@ -1,0 +1,10 @@
+// Fetches files or whole folders of FlightGear's shared data (GPL-2.0) into assets-src/fgdata, keeping their paths.
+//   node scripts/fgdata.mjs Aircraft/Instruments-3d/kma20 Fonts/Helvetica.txf ...      (end a folder with / to include everything below it)
+import fs from 'node:fs'; import path from 'node:path';
+const root = path.resolve(import.meta.dirname, '../assets-src/fgdata'), base = 'https://gitlab.com/flightgear/fgdata/-/raw/next/', api = 'https://gitlab.com/api/v4/projects/flightgear%2Ffgdata/repository/tree';
+async function get(url, tries = 4) { for (let i = 1; ; i++) { try { const r = await fetch(url, { signal: AbortSignal.timeout(60e3) }); if (r.status === 404) return null; if (r.ok) return r; if (i >= tries) throw Error(`${r.status} ${url}`) } catch (e) { if (i >= tries) throw e } await new Promise(r => setTimeout(r, 1500 * i)) } }
+async function list(dir, deep) { const out = []; for (let page = 1; ; page++) { const r = await get(`${api}?path=${encodeURIComponent(dir)}&ref=next&per_page=100&page=${page}${deep ? '&recursive=true' : ''}`); if (!r) return out; const j = await r.json(); out.push(...j.filter(e => e.type === 'blob').map(e => e.path)); if (j.length < 100) return out } }
+const want = []; for (const a of process.argv.slice(2)) { const p = a.replace(/^\/+/, ''); if (p.includes('..')) throw Error('no ..'); const last = p.split('/').pop(); if (p.endsWith('/') || !last.includes('.')) want.push(...await list(p.replace(/\/$/, ''), p.endsWith('/'))); else want.push(p) }
+let ok = 0, had = 0; const bad = [], q = [...new Set(want)];
+await Promise.all([0, 1, 2, 3].map(async () => { for (let p; (p = q.shift());) { const f = path.join(root, p); if (fs.existsSync(f) && fs.statSync(f).size) { had++; continue } try { const r = await get(base + p.split('/').map(encodeURIComponent).join('/')); const b = r && Buffer.from(await r.arrayBuffer()); if (!b?.length) { bad.push(p); continue } fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); ok++ } catch (e) { bad.push(`${p} (${e.message})`) } } }));
+console.log(`${ok} fetched, ${had} already here${bad.length ? `, not found: ${bad.join(', ')}` : ''}`);

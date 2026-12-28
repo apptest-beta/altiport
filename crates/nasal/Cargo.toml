@@ -1,0 +1,8 @@
+[package]
+name = "nasal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+fdm = { path = "../fdm" }
+canvas = { path = "../canvas" }

@@ -1,0 +1,24 @@
+# Built, downloaded or made again when needed
+/target
+/data
+/shots
+/backup
+/play
+/share
+/photos
+/vendor/prebuilt
+*.log
+# The player's own
+/settings.json
+/controls.json
+/records.json
+# Aircraft and raw models: they are in the playable zip (branch "play")
+/assets-src
+# Working notes and tools of the assistant
+/.claude
+/docs/NEXT.md
+/docs/STATUS.md
+/docs/SWARM.md
+/docs/PLAN.md
+/reference
+/skills-lock.json

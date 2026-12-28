@@ -1,0 +1,16 @@
+[package]
+name = "planeview"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+bevy = { workspace = true }
+common = { path = "../common" }
+geo = { path = "../geo" }
+fdm = { path = "../fdm" }
+nasal = { path = "../nasal" }
+canvas = { path = "../canvas" }
+fgsys = { path = "../fgsys" }
+fgmodel = { path = "../fgmodel" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tga"] }
+ab_glyph = "0.2"

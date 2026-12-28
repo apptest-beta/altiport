@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The fuselage picture is by the A320-family authors, who drew it for the older engines; the plain white engines are theirs too. -->
+<PropertyList><sim><model><livery>
+  <name>Delta</name>
+  <texture-fuselage>../CFM/4k/DAL-fuselage.png</texture-fuselage>
+  <texture-engine>2k/CFM-LEAP-white.png</texture-engine>
+</livery></model></sim></PropertyList>

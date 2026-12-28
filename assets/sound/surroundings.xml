@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- Weather for aircraft whose own sound file leaves it out, in the same format. A sound is used only when the aircraft has none of that name. -->
+<PropertyList>
+  <fx>
+    <rain>
+      <name>rain</name>
+      <mode>looped</mode>
+      <path>Sounds/rain.wav</path>
+      <condition><greater-than><property>/environment/rain-norm</property><value>0.02</value></greater-than></condition>
+      <volume><property>/environment/rain-norm</property><factor>0.35</factor><max>0.35</max></volume>
+    </rain>
+  </fx>
+</PropertyList>

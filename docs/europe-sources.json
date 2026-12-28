@@ -1,0 +1,1605 @@
+{
+ "checked": "2026-12-28",
+ "survey": {
+  "survey:south-east": {
+   "countries": [
+    {
+     "country": "Portugal",
+     "photo": "https://cartografia.dgterritorio.gov.pt/wms/ortos2025? WMS 1.3.0, layer Ortos2025-RGB (also ortos2018 / Ortos2018-RGB), EPSG:3857, 0.25 m mainland per the public editor imagery index, no key in URL. Also https://ortos.dgterritorio.gov.pt/wms/ortosat2023? layer ortoSat2023-CorVerdadeira, 0.3 m. Licence not verified. PROBE Lisbon LPPT: FAILED. All three layers and two later capabilities requests: TCP connection timeout after 21 s, HTTP 000, 0 bytes. DNS resolves (193.137.94.111).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "Mapterhorn https://tiles.mapterhorn.com/{z}/{x}/{y}.webp, source 'pt' (DGT, 0.5 m, CC BY 4.0). PROBE Lisbon z17: HTTP 200, 56282 bytes, image/webp, heights decode to 99-102 m. Madeira: 10 m source, z13 answers. Azores not probed.",
+     "heights_m": 0.5,
+     "buildings": "OpenStreetMap / Overture (see Europe-wide). No national building service probed.",
+     "verdict": "satellite only",
+     "notes": "The photo service exists and is documented as 0.25 m, but this laptop cannot reach it. Cause unknown (geographic filter or outage). On paper this would be 'sharp' for the mainland. Recheck later before writing it off. Heights are excellent and work now."
+    },
+    {
+     "country": "Spain (south, Canaries)",
+     "photo": "XYZ/TMS https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg (Y is flipped, max z20) or WMTS https://www.ign.es/wmts/pnoa-ma layer OI.OrthoimageCoverage, TILEMATRIXSET GoogleMapsCompatible, EPSG:3857. PNOA 0.25 m or better (from general knowledge, not read from the capabilities). No key. PROBE Malaga LEMG z18 TMS: HTTP 200, 4339 bytes, image/jpeg, aircraft and runway edge visible. PROBE Gran Canaria GCLP z18 WMTS: HTTP 200, 11866 bytes, image/jpeg, aircraft and stand numbers readable. Licence CC BY 4.0 scne.es for the IGN height data; photo licence text not read.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn, sources es2a-c (2 m), es5a-d (5 m), esmdt50a-d (0.5 m), CC BY 4.0 scne.es. PROBE Malaga z17: HTTP 200, 40528 bytes, 12-17 m. PROBE Gran Canaria z17: HTTP 200, 56468 bytes, 19-24 m.",
+     "heights_m": 0.5,
+     "buildings": "OpenStreetMap / Overture. Spanish cadastre INSPIRE WFS https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx: connection timeout, not usable from here.",
+     "verdict": "sharp",
+     "notes": "The same IGN service the simulator already uses for the north also covers the south and the Canaries. 0.5 m heights do not cover all of Spain; 2 m or 5 m elsewhere."
+    },
+    {
+     "country": "Italy",
+     "photo": "NATIONAL: http://wms.pcn.minambiente.it/ogc?MAP=/ms_ogc/WMS_v1.3/raster/ortofoto_colore_12.map WMS 1.3.0, LAYERS=OI.ORTOIMMAGINI.2012.32,OI.ORTOIMMAGINI.2012.33 STYLES=, (one comma), EPSG:3857, 2012, about 0.5 m, plain HTTP only, no key, licence not verified. PROBES all HTTP 200 image/jpeg with sharp runway markings: Rome FCO 55831 bytes (2.7 s), Milan MXP 23039, Catania 25566, Cagliari 45579 (three at once took 22-24 s each). REGIONS (all EPSG:3857, no key): Lombardy https://www.cartografia.servizirl.it/arcgis2/rest/services/BaseMap/Ortofoto2021/ImageServer/exportImage, MXP 200, 33556 bytes. Emilia-Romagna https://servizigis.regione.emilia-romagna.it/wms/AGEA2023_rgb layer Agea2023_RGB, BLQ 200, 34774 bytes. Tuscany http://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc& layer rt_ofc.5k22.32bit, PSA 200, 30117 bytes, small copyright text burned into the image. Lazio https://geoportale.regione.lazio.it/geoserver/ows layer geonode:2020_AGEA_25833_COG, FCO 200, 66811 bytes, good; the 2023 layer returns wrong magenta colours. Puglia http://webapps.sit.puglia.it/arcgis/rest/services/BaseMaps/Ortofoto2023/ImageServer/exportImage, BRI 200, 27939 bytes. South Tyrol https://geoservices.buergernetz.bz.it/mapproxy/p_bz-Orthoimagery/wms layer Aerial-2023-RGB, BZO 200, 28445 bytes. AGEA/South Tyrol regional photos are published as 0.2 m.",
+     "photo_m": 0.5,
+     "needs_key": false,
+     "heights": "Mapterhorn: TINITALY 10 m for the whole country (INGV, CC BY 4.0), better in regions: Sicily 2 m, Aosta 2 m, Bolzano 2.5 m, Lombardy 5 m, Piedmont 5 m, Trentino 5 m, Sardinia coast and towns 1 m. PROBES HTTP 200 webp: FCO z13, NAP z13, BRI z13, VCE z13, MXP z14, CTA z15, CAG z16, BZO z15; decoded heights plausible at FCO, NAP, MXP and CTA.",
+     "heights_m": 10,
+     "buildings": "OpenStreetMap / Overture. No national building service probed.",
+     "verdict": "sharp",
+     "notes": "Best plan: PCN 2012 as national base, newer regional layers on top. PCN is slow under parallel load, so limit to one or two requests at a time. Sicily's own 2022 ImageServer returned a checkerboard placeholder over Catania, do not use it there; PCN is clean at the same spot. Umbria, Veneto and Piedmont servers: connection timeout. Sardinia: capabilities answered but no usable layer identified. Campania, Calabria, Basilicata, Marche, Abruzzo, Molise, Liguria, Friuli, Trentino, Aosta regional photo services: not probed."
+    },
+    {
+     "country": "Austria",
+     "photo": "XYZ https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg (note y before x), EPSG:3857, 0.3 m, max z20, whole country, no key. basemap.at licence CC BY 4.0 (from general knowledge). PROBE Vienna LOWW z18: HTTP 200, 12317 bytes, image/jpeg. Second source https://kataster.bev.gv.at/ortho/ows WMS layer bev:RGB: HTTP 200, 42007 bytes, runway visible. Tyrol https://gis.tirol.gv.at/arcgis/services/Service_Public/orthofoto/MapServer/WmsServer layer Image_Aktuell_RGB: Innsbruck HTTP 200, 31525 bytes, sharp.",
+     "photo_m": 0.3,
+     "needs_key": false,
+     "heights": "Mapterhorn, source at1 (BEV ALS-DGM 1 m, CC BY 4.0) plus state models. PROBE Vienna z16: HTTP 200, 41292 bytes, 181-190 m.",
+     "heights_m": 1,
+     "buildings": "basemap.at vector tiles https://mapsneu.wien.gv.at/basemapv/bmapv/3857/tile/{z}/{y}/{x}.pbf: HTTP 200, 8502 bytes at z14 (layer contents not inspected). Otherwise OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Easiest country of the group: plain XYZ tiles and 1 m heights. Some older index entries for geoimage.at carry a key in the URL; not used."
+    },
+    {
+     "country": "Czechia",
+     "photo": "XYZ (ArcGIS cache) https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}, EPSG:3857, cached down to scale 1:564 (about z20), whole country, no key, (c) CUZK. Also WMS https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer layer 0. PROBE Prague LKPR z18 tile: HTTP 200, 14889 bytes, image/jpeg; WMS: HTTP 200, 35108 bytes, image/jpeg, runway visible. Native resolution about 0.2 m or better (general knowledge). Height data licence is CC BY 4.0; photo licence text not read.",
+     "photo_m": 0.2,
+     "needs_key": false,
+     "heights": "Mapterhorn source cz (DMR 4G, 5 m, CC BY 4.0): PROBE z14 HTTP 200, 38470 bytes, 354-384 m. Finer: https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer/exportImage?bbox=..&bboxSR=3857&imageSR=3857&size=256,256&format=tiff&pixelType=F32&f=image, DMR 5G, 2 m pixel, native EPSG:5514: PROBE Prague HTTP 200, 263322 bytes, image/tiff float32 (values not decoded).",
+     "heights_m": 2,
+     "buildings": "RUIAN building tiles exist as pictures only (tile.poloha.net, not probed). Use OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Both photo and heights come directly from the official server with no key."
+    },
+    {
+     "country": "Slovakia",
+     "photo": "XYZ https://ofmozaika.tiles.freemap.sk/{z}/{x}/{y}.jpg, EPSG:3857, max z20, whole country (newest national mosaic by GKU and NLC), no key. PROBE Bratislava LZIB z18: HTTP 200, 26860 bytes, image/jpeg, taxiway lines sharp. PROBE Kosice LZKZ z18: HTTP 200, 11578 bytes, runway sharp. The official servers https://zbgisws.skgeodesy.sk (ortofoto WMTS and WMS) timed out from here. Photo licence text not read.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn source sk (DMR 5.0, 1 m, CC BY 4.0). PROBE Bratislava z16: HTTP 200, 35552 bytes, 131-133 m.",
+     "heights_m": 1,
+     "buildings": "OpenStreetMap / Overture. Official ZBGIS unreachable.",
+     "verdict": "sharp",
+     "notes": "The working source is a volunteer mirror (Freemap Slovakia), not a government server. Fetch gently, cache, and check their terms. The 0.25 m native figure is general knowledge; the samples were about 0.4 m per pixel."
+    },
+    {
+     "country": "Poland",
+     "photo": "WMTS https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution layer ORTOFOTOMAPA, tileMatrixSet EPSG:3857, tileMatrix EPSG:3857:{z}, no key in URL. PROBE Warsaw EPWA: FAILED. The laptop's DNS does not resolve the name (timeout). Public DNS gives 91.223.135.44, and one direct connection to that address also timed out after 21 s. HTTP 000, 0 bytes.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "Mapterhorn sources pl1 (1 m) and pl5 (5 m), GUGiK open government data. PROBE Warsaw z16: HTTP 200, 28368 bytes, 104-106 m.",
+     "heights_m": 1,
+     "buildings": "OpenStreetMap / Overture. The national building WMS on integracja.gugik.gov.pl also fails DNS here.",
+     "verdict": "satellite only",
+     "notes": "The service is alive for others (Polish mapping forum, December 2026) but unreachable from this connection; cause unknown. On paper it would be 'sharp'. Recheck later. Some cities run their own photo servers; not probed."
+    },
+    {
+     "country": "Hungary",
+     "photo": "XYZ https://orto1.tile.openstreetmap.hu/fomi_2015/{z}/{x}/{y}.webp, EPSG:3857, 0.4 m, max z18, national, 2015, no key. Newer but central Hungary only: .../fomi_2016/{z}/{x}/{y}.webp. PROBE Budapest LHBP z18: 2015 HTTP 200, 7358 bytes, image/webp; 2016 HTTP 200, 8014 bytes. PROBE Debrecen LHDC: 2015 HTTP 200, 5530 bytes, runway markings visible; 2016 HTTP 404. Official Lechner INSPIRE WMS (https://inspire.lechnerkozpont.hu/geoserver/OI.2015, 2016, 2018) answers but returned blank pictures (2061 bytes).",
+     "photo_m": 0.4,
+     "needs_key": false,
+     "heights": "Only 30 m: Mapterhorn falls back to Copernicus GLO-30. PROBE Budapest z12: HTTP 200, 61518 bytes, 115-216 m; z13 and up do not exist. No open national finer model found.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "The tiles are a mirror run by the Hungarian OpenStreetMap community. The permission described on their wiki is for OpenStreetMap use; they also say archive imagery older than 10 years is free to access. Check before heavy use. Photos are 11 years old."
+    },
+    {
+     "country": "Slovenia",
+     "photo": "Official WMS https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms layer SI.GURS.ZPDZ:DOF025_3857, EPSG:3857, 0.25 m, no key. PROBE Ljubljana LJLJ: HTTP 200, 27009 bytes, image/jpeg, runway markings very clear. Faster tile mirror (Y flipped): https://gis.level2.si/geoserver/gwc/service/tms/1.0.0/level2%3ADOF025_latest@EPSG%3A3857@jpeg/{z}/{x}/{-y}.jpeg: HTTP 200, 7649 bytes at z18. Photo licence text not read.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn source si (ARSO lidar, 1 m, CC BY 4.0). PROBE Ljubljana z16: HTTP 200, 45168 bytes, 373-379 m.",
+     "heights_m": 1,
+     "buildings": "Official cadastre WFS https://ipi.eprostor.gov.si/wfs-si-gurs-kn/wfs: capabilities HTTP 200, 130740 bytes, building-related layers under SI.GURS.KN (no feature fetched, exact footprint layer not confirmed). Otherwise OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "One airport tested."
+    },
+    {
+     "country": "Croatia",
+     "photo": "Official WMS https://geoportal.dgu.hr/services/inspire/orthophoto_2023_2024/ows layer OI.OrthoimageCoverage, EPSG:3857, DOF5 (0.5 m, general knowledge), no key, Croatian Open Licence (stated in the capabilities). Also orthophoto_lidar_2022_2023 and orthophoto_2021_2022 on the same pattern. PROBE Zagreb LDZA: 2023_2024 HTTP 200, 49605 bytes, image/jpeg; lidar 2022_2023 HTTP 200, 56023 bytes. PROBE Split LDSP: 2021_2022 HTTP 200, 38669 bytes. Runways sharp in all.",
+     "photo_m": 0.5,
+     "needs_key": false,
+     "heights": "Only 30 m usable: Mapterhorn z12 (GLO-30), PROBE Zagreb HTTP 200, 48860 bytes, 101-156 m. Official https://geoportal.dgu.hr/services/inspire/el/ows layer EL.GridCoverage gives a coloured picture, not raw numbers; the WCS path tried returned an error.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture. National building service not probed.",
+     "verdict": "sharp",
+     "notes": "IMPORTANT: all three layers sampled had a large white 'GEOPORTAL' logo in the middle of the 512 px picture, so every ground tile would show it. Judge whether that is acceptable, or ask the agency for an unmarked service."
+    },
+    {
+     "country": "Bosnia and Herzegovina",
+     "photo": "Republika Srpska half only: https://geoportal.rgurs.org/geoserver/ows WMS layer ortofoto:Ortofoto2012, EPSG:3857, 2012, no key, Fees none / AccessConstraints none. PROBE Banja Luka LQBK: HTTP 200, 29024 bytes, image/jpeg, runway markings clear. PROBE Sarajevo LQSA: HTTP 200 but blank white (2061 bytes), outside coverage. The newer ortofoto_2021:orto_2021 layer is listed but returns LayerNotDefined. Native resolution not stated; the sample was about 0.35 m per pixel and looked sharp.",
+     "photo_m": 0.5,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Sarajevo HTTP 200, 81954 bytes, 490-1381 m. The Republika Srpska terrain layer dem:dem is listed but returned LayerNotDefined.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "partly sharp",
+     "notes": "Federation half (Sarajevo, Mostar, Tuzla): the agency says it assigns its 2022 photos by WMS on request, and no open address was found. Use satellite there. photo_m is an estimate."
+    },
+    {
+     "country": "Serbia",
+     "photo": "No reachable open photo service. opendata.geosrbija.rs, a3.geosrbija.rs and geosrbija.rs: connection timeouts after 21 s, HTTP 000. No public WMS/WMTS photo address found in the imagery indexes or search. Fallback EOX 2025, PROBE Belgrade LYBE z14: HTTP 200, 11652 bytes, image/jpeg, runways and taxiways visible at 10 m.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Belgrade HTTP 200, 63564 bytes, 64-119 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "The Serbian agency describes its orthophotos as issued under fee and licence rules."
+    },
+    {
+     "country": "Montenegro",
+     "photo": "No open photo service found. geoportal.co.me: connection timeout, HTTP 000. geoportal.ncg.me (guessed address): no connection. Use the EOX 2025 satellite mosaic (not probed over Podgorica).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Podgorica LYPG HTTP 200, 44064 bytes, 18-190 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "Search was light; a service may exist that was not found."
+    },
+    {
+     "country": "Albania",
+     "photo": "WMTS https://geoportal.asig.gov.al/service/wmts layer orthophoto_2015:OrthoImagery_20cm, FORMAT image/jpeg, TILEMATRIXSET EPSG:4326 (matrix names EPSG:4326:{z}) or EPSG:6870. EPSG:3857 is NOT offered. 0.2 m, 2015, national by title, no key, licence not stated in the capabilities. PROBE Tirana LATI z18: HTTP 200, 8344 bytes, image/jpeg, runway centreline very sharp. PROBE Vlore area z17: rejected twice, HTTP 200 but an HTML page from the site's firewall saying the request contained malicious code.",
+     "photo_m": 0.2,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Tirana HTTP 200, 62232 bytes, 21-195 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture. An official building layer adr_ndertese is indexed at https://geoportal.asig.gov.al/service/adresar/ows (WMS picture only, not probed).",
+     "verdict": "partly sharp",
+     "notes": "Photos would need resampling from degrees to web mercator. The server is unreliable: the first capabilities request (WMS) timed out, the later WMTS one worked, and its firewall blocked some requests. Always check that a reply is really a JPEG. Whole-country coverage not proven."
+    },
+    {
+     "country": "North Macedonia",
+     "photo": "No reachable open photo service. ossp.katastar.gov.mk and nipp.katastar.gov.mk: connection timeouts, HTTP 000. geoportal.katastar.gov.mk (guessed address): no connection. Use the EOX 2025 satellite mosaic (not probed over Skopje).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Skopje LWSK HTTP 200, 50562 bytes, 222-495 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only"
+    },
+    {
+     "country": "Kosovo",
+     "photo": "No reachable open photo service. geoportal.rks-gov.net: DNS failure (public DNS reports no reachable name server for the domain). Its imagery index page is empty. Use the EOX 2025 satellite mosaic (not probed over Pristina).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Pristina BKPR HTTP 200, 43854 bytes, 533-657 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only"
+    },
+    {
+     "country": "Bulgaria",
+     "photo": "XYZ https://bg-imagery.openstreetmap.org/layer/maf-orthophoto-latest/{z}/{x}/{y}.png, EPSG:3857, max z20, latest agriculture ministry photos, no key. PROBE Sofia LBSF z18: HTTP 200, 96664 bytes, image/png, apron lines readable. Official source http://inspire.mzh.government.bg:8080/geoserver/ows WMS layers RasterData:Orthoimagery_2020 to _2025, EPSG:3857 accepted, Fees NONE / AccessConstraints NONE; each year covers only part of the country. PROBE Sofia: 2023 HTTP 200, 25141 bytes, good; 2024 and 2025 blank. PROBE Varna LBWN: 2025 HTTP 200, 38960 bytes, good (a visible seam across the runway).",
+     "photo_m": 0.4,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Sofia HTTP 200, 44080 bytes, 507-551 m.",
+     "heights_m": 30,
+     "buildings": "Official building WMS indexed at https://inspire.cadastre.bg/arcgis/services/Building/MapServer/WmsServer (picture only, not probed). Use OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "The convenient tile address is run by the OpenStreetMap community, so prefer the official WMS for volume and stack the years newest first, treating pure white as 'no data'. Native resolution is not stated; photo_m is the resolution of the samples. National coverage checked at two airports only."
+    },
+    {
+     "country": "Romania",
+     "photo": "None usable now. The mapping agency's page https://geoportal.ancpi.ro/ answers HTTP 200 and says the geoportal is being rebuilt, with public access to be announced soon; the older OI/OI_View orthophoto service returns 404 'service not found' and the folder list has no photo folder. The farm payment agency's service https://inspire.apia.org.ro/network/rest/services/INSPIRE/OI_View/MapServer: connection timeout. Use the EOX 2025 satellite mosaic (not probed over Bucharest).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "Mapterhorn lists source ro (LAKI II, 0.5 m, Romanian open licence) but it covers only part of the country. PROBES: Bucharest LROP, Cluj LRCL and Timisoara LRTR all stop at z12, meaning 30 m GLO-30 there (Bucharest HTTP 200, 53456 bytes, 88-128 m).",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture. The agency's server still lists a BU (buildings) folder at https://geoportal.ancpi.ro/network/rest/services; contents not probed.",
+     "verdict": "satellite only",
+     "notes": "Worth rechecking in a few months, since the photo service is officially coming back."
+    },
+    {
+     "country": "Moldova",
+     "photo": "WMS http://geodata.gov.md/geoserver/ows layer orthophoto:Ortofoto_2016_RM (country layer, 2016), EPSG:3857, plain HTTP, no key. Newer partial layers orthophoto:2020_ortofoto_moldova_centru and orthophoto:2021_ortofoto_moldova_sud. PROBE Chisinau LUKK: 2016 HTTP 200, 31537 bytes, image/jpeg; 2020 centre HTTP 200, 21912 bytes; both show individual runway slabs. Also https://maps2.ingeocad.md/geoserver/orthophoto/wms layer orthophoto:sat_ortho_2026 (2026 satellite photo): HTTP 200, 14155 bytes, runway markings visible. Licence not verified.",
+     "photo_m": 0.4,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Chisinau HTTP 200, 63884 bytes, 24-176 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "partly sharp",
+     "notes": "May well be sharp for the whole country, but only Chisinau was tested, Transnistria coverage is unknown and the native resolution is not stated (photo_m is the resolution of the samples)."
+    },
+    {
+     "country": "Ukraine",
+     "photo": "None usable. Old national tiles https://m1.land.gov.ua/map/ortho10k_all/{z}/{x}/{-y}.jpg and https://map.land.gov.ua/: connection timeouts, HTTP 000. A national report says the state geoportals were closed to the public in 2022 under martial law. A few cities have their own old photo tiles; not probed. Use the EOX 2025 satellite mosaic (not probed over Kyiv).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Kyiv Boryspil UKBB HTTP 200, 47530 bytes, 115-152 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "The closure is deliberate, so satellite is the right choice here."
+    },
+    {
+     "country": "Greece",
+     "photo": "None reachable. The cadastre's open WMS http://gis.ktimanet.gr/wms/wmsopen/wmsserver.aspx (0.5 m, 2007-2009, whole country by its own description): two connection timeouts, HTTP 000. data.ktimatologio.gr and www.ktimatologio.gr: HTTP 403 Access Denied. www1.okxe.gr: no connection. Use the EOX 2025 satellite mosaic (not probed over Athens).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Athens LGAV HTTP 200, 70486 bytes, 2-198 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "The cadastre site refuses this connection. The biggest gap of the group for flying, given the island airports."
+    },
+    {
+     "country": "Cyprus",
+     "photo": "XYZ (ArcGIS cache) https://eservices.dls.moi.gov.cy/arcgis/rest/services/BASEMAPS/Orthoimagery_2019_WebMercator/MapServer/tile/{z}/{y}/{x}, EPSG:3857, 2019, cached to scale 1:282 (about z21), no key. PROBE Larnaca LCLK z18: tile HTTP 200, 10924 bytes, image/jpeg; WMS version (.../arcgis/services/BASEMAPS/Orthoimagery_2019_WebMercator/MapServer/WMSServer layer 0) HTTP 200, 68987 bytes, runway markings very sharp. PROBE north Nicosia: HTTP 404, no tile. Native resolution not stated; the department's 2019 orthophoto product is described as 0.1 m.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn source cy (Cyprus DTM 2019, 1 m, CC BY 4.0). PROBE Larnaca z17: HTTP 200, 48474 bytes, -1 to 1 m. A z17 tile also exists over north Nicosia (HTTP 200, 24282 bytes), content not checked.",
+     "heights_m": 1,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "partly sharp",
+     "notes": "The one point tested in the north had no photo, so use satellite there. The department's website says some data services need permission from its administrator; this layer is publicly listed and answered without a key. photo_m is a cautious estimate."
+    },
+    {
+     "country": "Malta",
+     "photo": "None usable. The planning authority server https://pamapserver.pa.org.mt/arcgis/rest/services answers HTTP 403 'Your Current Location is GeoBlocked' (115 bytes), so it is deliberately closed to this location. The INSPIRE copy https://malta.coverage.wetransform.eu/wms/ortho_2012/ows layer OI.OrthoimageCoverage answers, but refuses EPSG:3857 and in EPSG:4326 returned an error ('Could not get any sources'). Use the EOX 2025 satellite mosaic (not probed over Luqa).",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12 (GLO-30). PROBE Luqa LMML HTTP 200, 78242 bytes, -3 to 233 m. A 1 m surface model from 2018 is listed at https://malta.coverage.wetransform.eu/wms/dsm_1m_2018/ows, not probed.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap: a small box beside Luqa returned 67 building outlines.",
+     "verdict": "satellite only",
+     "notes": "No attempt was made to get around the geographic block."
+    }
+   ],
+   "europe_wide": [
+    {
+     "name": "Mapterhorn Terrain",
+     "what": "Best single height source. Merges national lidar models with Copernicus GLO-30 everywhere else. Terrarium encoding, lossless webp, 512 px tiles, EPSG:3857 XYZ. Zoom stops at z12 where only 30 m data exists and goes to z17 where 0.5 m exists; missing higher zooms return an error, so fall back to the parent tile.",
+     "url": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+     "resolution_m": 0.5,
+     "licence": "Per source, mostly CC BY 4.0 or similar open licences; full list at https://download.mapterhorn.com/attribution.json; attribution 'Mapterhorn' required",
+     "probe": "HTTP 200 image/webp over an airport in all 23 countries, no key; one tile per country decoded to plausible heights. Fine data at the tested airports in Portugal, Spain, Austria, Czechia, Slovakia, Poland, Slovenia, Cyprus and parts of Italy (10 m elsewhere in Italy); 30 m at those in Hungary, Croatia, Bosnia, Serbia, Montenegro, Albania, North Macedonia, Kosovo, Bulgaria, Romania, Moldova, Ukraine, Greece and Malta."
+    },
+    {
+     "name": "EOX Sentinel-2 cloudless 2025",
+     "what": "Newer satellite mosaic than the 2020 one in use, same address pattern, EPSG:3857. Years 2021, 2022, 2023, 2024 and 2025 are all listed. The 2025 sample shows clearer runways than 2020 over Belgrade, with a warmer, more orange colour, so compare the look before switching.",
+     "url": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg",
+     "resolution_m": 10,
+     "licence": "CC BY-NC-SA 4.0 (non-commercial), read from the service capabilities",
+     "probe": "Belgrade z14: 2025 HTTP 200, 11652 bytes; 2024 HTTP 200, 11779 bytes; 2023 HTTP 200, 12354 bytes; 2020 HTTP 200, 7691 bytes; all image/jpeg"
+    },
+    {
+     "name": "Mapterhorn Imagery",
+     "what": "Second satellite option: Sentinel-2 for the world plus 0.1 m Swiss photos. 512 px webp, EPSG:3857.",
+     "url": "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp",
+     "resolution_m": 10,
+     "licence": "Copernicus free and open licence for Sentinel-2",
+     "probe": "Belgrade z13 HTTP 200, 34998 bytes, image/webp; z14 HTTP 404 (Sentinel part ends at z13)"
+    },
+    {
+     "name": "Copernicus GLO-30",
+     "what": "30 m surface heights (includes trees and buildings) as cloud-optimised GeoTIFF in 1 degree files, usable with range reads. Already inside Mapterhorn, so direct use is only needed as a backup.",
+     "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N44_00_E020_00_DEM/Copernicus_DSM_COG_10_N44_00_E020_00_DEM.tif",
+     "resolution_m": 30,
+     "licence": "Copernicus full, free and open licence",
+     "probe": "Header request only: HTTP 200, 44450247 bytes, range requests supported"
+    },
+    {
+     "name": "AWS terrarium tiles",
+     "what": "The current height fallback; still answers. Mapterhorn is at least as good in every country tested here.",
+     "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+     "resolution_m": 30,
+     "licence": "Mixed open sources, attribution required (not re-read)",
+     "probe": "Header request, z12 over the Balkans: HTTP 200, 104094 bytes"
+    },
+    {
+     "name": "EU-DEM",
+     "what": "25 m European model, older than GLO-30 and no improvement over Mapterhorn. Not recommended.",
+     "resolution_m": 25,
+     "licence": "not verified",
+     "probe": "Not probed as a dataset. The European Environment Agency map server image.discomap.eea.europa.eu returned HTTP 403 for its service list."
+    },
+    {
+     "name": "Meta/WRI canopy height 1 m",
+     "what": "Tree heights as GeoTIFF files named by quadkey, with range reads, no key. Version 1 and a newer global version 2 are both listed on the bucket. Files run from a few MB to about 80 MB, so read only parts of them.",
+     "url": "v1: https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{quadkey9}.tif ; v2: https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/{quadkey}.tif",
+     "resolution_m": 1,
+     "licence": "v1 CC BY 4.0 (from general knowledge); v2 licence not verified",
+     "probe": "v1 file 120232001.tif header: HTTP 200, 81532660 bytes, range requests supported. v2: bucket listing shows files of 2 to 16 MB; no file opened."
+    },
+    {
+     "name": "ETH Global Canopy Height 10 m (2020)",
+     "what": "Coarser tree height map in 3 degree files. A fallback if the 1 m set is too heavy.",
+     "url": "https://libdrive.ethz.ch/index.php/s/cO8or7iOe5dT2Rt/download?path=%2F3deg_cogs&files=ETH_GlobalCanopyHeight_10m_2020_N42E018_Map.tif",
+     "resolution_m": 10,
+     "licence": "CC BY 4.0 (from general knowledge)",
+     "probe": "Header request returned HTTP 200 but no size, type or range support, so it is not proven to deliver the file. Not suited to live streaming as it stands."
+    },
+    {
+     "name": "OpenStreetMap buildings (Overpass)",
+     "what": "Building outlines for all countries, with height or floor counts only where mappers added them. Public server with fair-use limits, so cache hard. Completeness was not measured per country.",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "ODbL",
+     "probe": "Small box beside Malta Luqa: 67 building outlines, no key"
+    },
+    {
+     "name": "Overture Maps buildings",
+     "what": "OpenStreetMap plus machine-detected outlines, which should fill thin areas in the Balkans, Romania, Moldova and Ukraine. GeoParquet on a public bucket, better for pre-built regional extracts than live streaming.",
+     "url": "https://overturemaps-us-west-2.s3.amazonaws.com/release/2026-12-16.0/",
+     "licence": "ODbL for buildings (from general knowledge)",
+     "probe": "Bucket listing answers without a key; newest release 2026-12-16.0. No data file opened."
+    },
+    {
+     "name": "GlobalBuildingAtlas LoD1",
+     "what": "Worldwide building outlines with estimated heights (published error 1.5 to 8.9 m). Would give sensible building heights where OpenStreetMap has none.",
+     "url": "https://tubvsig-so2sat-vm1.srv.mwn.de/geoserver/ows (WFS); files via the authors' repository",
+     "licence": "CC BY-NC 4.0 for the LoD1 set according to its published readme",
+     "probe": "WFS address returned HTTP 403. File download not probed."
+    }
+   ]
+  },
+  "survey:west-north": {
+   "countries": [
+    {
+     "country": "United Kingdom - England",
+     "photo": "No open keyless national photo service found. Environment Agency vertical aerial photography is open but patchy and offered as downloads (web search only, not probed). National photos (APGB, Getmapping) are licensed.",
+     "photo_m": 10,
+     "heights": "Best: Mapterhorn z17 (404 at Heathrow), z16 HTTP 200; the z14 tile decoded to 8.0..29.1 m at Heathrow. Source: Environment Agency 1 m, Open Government Licence. Direct: https://environment.data.gov.uk/geoservices/datasets/13787b9a-26a4-4775-8523-806d13af58fc/wcs coverage 13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m, axes E,N. Capabilities 200, but all 3 GetCoverage tries returned HTTP 429 'too many requests'. The same dataset's /wms hillshade layer Lidar_Composite_Hillshade_DTM_1m answered 200 image/jpeg in EPSG:3857, but it is shading, not heights.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap vector tiles (OSM, render_height), EUBUCCO v0.2 (includes UK), Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Do not stream from the Environment Agency WCS: it throttled almost at once. Use Mapterhorn."
+    },
+    {
+     "country": "United Kingdom - Wales",
+     "photo": "No open keyless national photo service found. https://datamap.gov.wales/geoserver/ows GetCapabilities timed out twice (28 s, no bytes), so its layers were not checked. The site's home page answered 200.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Cardiff: z16 200, z17 404; z14 tile decoded to 21.6..71.1 m. Source Welsh Government and NRW 1 m, Open Government Licence.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false
+    },
+    {
+     "country": "United Kingdom - Scotland",
+     "photo": "No open keyless national photo service found. Only regional forestry photo tiles were listed on ArcGIS (https://tiles.arcgis.com/tiles/JF5BD4Y14a3LnPcJ/..., Galloway, Stirling/Argyll); not probed, licence unknown.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Edinburgh: z17 200 image/webp 49048 B, decoded 29.3..30.6 m. Source Scottish Government 1 m, Open Government Licence. Direct WMS https://srsp-ows.jncc.gov.uk/ows: capabilities 200 with layers such as scotland:scotland-lidar-1-dtm and scotland:lidar-dem, but a GetMap of scotland:lidar-dem in EPSG:3857 returned a service exception. Its WCS listed no DTM coverages in my check.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Lidar does not cover all of Scotland; gaps fall back to coarser data."
+    },
+    {
+     "country": "United Kingdom - Northern Ireland",
+     "photo": "OSNI orthophotos are licensed. Open but coast only (about 200 m inland): https://tiles-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/Lot1_Ortho_NI/MapServer/tile/{z}/{y}/{x}, 10 cm, 2021. Service description 200; the tile at Belfast City airport was empty (200, 190 B png).",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Belfast International has nothing sharper than z12 (z13-z17 all 404): 30 m Copernicus, decoded 32.0..125.5 m. OSNI open 10 m and 50 m DTM downloads are listed by web search, not probed.",
+     "heights_m": 30,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false
+    },
+    {
+     "country": "Ireland",
+     "photo": "No open keyless photo service found. The Tailte Eireann orthophoto view service is marked Restricted in its INSPIRE record.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Dublin has nothing sharper than z12 (z13-z17 404): 30 m Copernicus, decoded 41.0..93.0 m. The guessed Geological Survey server gsi.geodata.gov.ie refused connection twice, so Irish lidar was not probed.",
+     "heights_m": 30,
+     "buildings": "OpenFreeMap, EUBUCCO (EU27), Overture, Microsoft (56 files listed)",
+     "verdict": "satellite only",
+     "needs_key": false
+    },
+    {
+     "country": "Belgium - Flanders",
+     "photo": "https://geo.api.vlaanderen.be/OMWRGBMRVL/wmts layer omwrgbmrvl, tileMatrixSet GoogleMapsVL (EPSG:3857), max z21 per the index, FORMAT=image/png only (image/jpeg gives HTTP 400). Keyless. Probe at Brussels Airport z18: 200 image/png 70868 B, sharp apron markings. Licence: Flemish free-reuse licence per index; not read by me.",
+     "photo_m": 0.25,
+     "heights": "https://geo.api.vlaanderen.be/DHMV/wcs coverage DHMVII_DTM_1m, EPSG:31370, axes x,y: 200, float32 inside a multipart reply, 39.70..42.87 m near Brussels Airport. A request with http:// CRS addresses in the query got 403, so leave those out. Mapterhorn there: z16 200.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "photo_m is my estimate of the source; the z18 tile is 0.6 m per pixel at the equator (0.38 m here) and looked fully sharp."
+    },
+    {
+     "country": "Belgium - Brussels",
+     "photo": "Use the Flemish layer: tile at the city centre z18 answered 200 image/png 164243 B with a sharp picture. The region's own https://geoservices-grid.irisnet.be/geoserver/urbisgrid/ows layer Ortho returned HTTP 503 on all 3 tries.",
+     "photo_m": 0.25,
+     "heights": "Mapterhorn (z16 200 at Brussels Airport). Regional DTM layer sits on the same server that gave 503; not probed.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Belgium - Wallonia",
+     "photo": "https://geoservices.wallonie.be/arcgis/services/IMAGERIE/ORTHO_LAST/MapServer/WmsServer layer 0 (WMS 1.3.0, EPSG:3857), or REST https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer/export with bboxSR=3857&imageSR=3857. Keyless. Probe at Liege Airport: WMS 200 image/jpeg 59750 B; REST 200 image/jpeg 56960 B, sharp. Copyright 'SPW (2026)'; the index links an OSM permission file, licence not read by me.",
+     "photo_m": 0.25,
+     "heights": "Mapterhorn from the Walloon 0.5 m DTM, CC BY 4.0. Direct service RELIEF/WALLONIE_MNT_2021_2022/MapServer gives single values through identify (200, 182.12 m at Liege Airport), not raw rasters.",
+     "heights_m": 0.5,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Native grid is Lambert; the server reprojects. photo_m is an estimate."
+    },
+    {
+     "country": "Luxembourg",
+     "photo": "https://wmts.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg (EPSG:3857, max z20, CC0 per data.public.lu). NOT reachable from this laptop: 3 tile tries timed out (28 s), also wmts1, wmts3 and wms hosts. map.geoportail.lu answers 200, so only the tile hosts are blocked or down.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Luxembourg Airport: z16 200, z17 404; z14 decoded to 330.0..391.3 m. Source 0.5 m, CC0.",
+     "heights_m": 0.5,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Listed as open and sharp (z20), but unproven from here. Retry on another day or network; if it answers, the verdict becomes sharp."
+    },
+    {
+     "country": "Germany - Baden-Wuerttemberg",
+     "photo": "https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C layer IMAGES_DOP_20_RGB, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Stuttgart Airport: 200 image/jpeg 22853 B, sharp.",
+     "photo_m": 0.2,
+     "heights": "https://owsproxy.lgl-bw.de/owsproxy/wcs/WCS_INSP_BW_Hoehe_Coverage_DGM1 coverage EL.ElevationGridCoverage, EPSG:25832, axes E,N (the service description wrongly says X Y): 200 image/tiff 80174 B, values not decoded. Mapterhorn 1 m and 0.25 m, dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - Bavaria",
+     "photo": "Tiles: https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y} (EPSG:3857) or WMS https://geoservices.bayern.de/od/wms/dop/v1/dop20 layer by_dop20c. 20 cm, keyless. Munich Airport: tile z18 200 image/jpeg 11191 B; WMS 200 image/jpeg 41519 B; both sharp.",
+     "photo_m": 0.2,
+     "heights": "1 km GeoTIFF squares https://download1.bayernwolke.de/a/dgm/dgm1/{E}_{N}.tif (EPSG:25832): 206 image/tiff on a 1 KB range read of 705_5359. Mapterhorn 1 m, CC BY 4.0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Easiest German state: real EPSG:3857 tiles."
+    },
+    {
+     "country": "Germany - Berlin",
+     "photo": "https://tiles.codefor.de/berlin/geoportal/luftbilder/2026-dop20rgb/{z}/{x}/{y}.png (EPSG:3857, max z20, 20 cm), run by Code for Germany. Old Tegel airport z18: 200 image/png 127960 B, sharp. The Brandenburg layer bebb_dop20c appears by name to include Berlin; not checked inside the city.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn 1 m, dl-de/zero-2-0 (not probed inside Berlin). My guessed Berlin WCS address gave 404.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - Brandenburg",
+     "photo": "https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms layer bebb_dop20c, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Berlin BER: 200 image/jpeg 76281 B, aircraft and stands clearly visible.",
+     "photo_m": 0.2,
+     "heights": "https://isk.geobasis-bb.de/ows/dgm_wcs coverage bb_dgm, axes x,y, accepts EPSG:3857: 200 image/tiff float32, 43.85..45.13 m at BER. dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - Bremen",
+     "photo": "https://geodienste.bremen.de/wms_dop20_2023 (address and layer DOP20_2023 from memory, unconfirmed). NOT reachable from this laptop: connection timed out 3 times, host root too. The Lower Saxony layer is blank at Bremen Airport.",
+     "photo_m": 10,
+     "heights": "Mapterhorn 1 m, CC BY 4.0 (not probed at Bremen).",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Verdict is for this laptop's network only."
+    },
+    {
+     "country": "Germany - Hamburg",
+     "photo": "https://geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt layer dop_zeitreihe_unbelaubt, 20 cm, open per the index. NOT reachable from this laptop: timed out on both tries, host root and api.hamburg.de too. The Lower Saxony layer is blank at Hamburg Airport.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Hamburg Airport: z16 200, z17 404; z14 decoded to 6.9..23.3 m. 1 m, dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Verdict is for this laptop's network only; elsewhere it should be sharp."
+    },
+    {
+     "country": "Germany - Hesse",
+     "photo": "https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows layer he_dop20_rgb, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Frankfurt Airport: 200 image/jpeg 37092 B, sharp; second spot 200 67652 B.",
+     "photo_m": 0.2,
+     "heights": "https://inspire-hessen.de/raster/dgm1/ows coverage he_dgm1 (also he_dgm1_2 to _32 overviews), EPSG:25832, axes E,N: 200 image/tiff float32, 102.09..104.94 m at Frankfurt. dl-de/zero-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - Mecklenburg-Vorpommern",
+     "photo": "https://www.geodaten-mv.de/dienste/adv_dop layer mv_dop, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Rostock-Laage: 200 image/jpeg 24671 B, sharp runway.",
+     "photo_m": 0.2,
+     "heights": "https://www.geodaten-mv.de/dienste/dgm_wcs coverage mv_dgm, axes x,y, accepts EPSG:3857: 200 image/tiff float32, 39.68..40.89 m. CC BY 4.0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - Lower Saxony",
+     "photo": "https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms layer ni_dop20, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Hannover Airport: 200 image/jpeg 39067 B, sharp.",
+     "photo_m": 0.2,
+     "heights": "STAC catalogue https://dgm.stac.lgln.niedersachsen.de/collections/dgm1/items: 200 (item list only, no raster read). Mapterhorn 1 m, CC BY 4.0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - North Rhine-Westphalia",
+     "photo": "State service https://www.wms.nrw.de/geobasis/wms_nw_dop layer nw_dop_rgb (dl-de/zero-2-0 for the state's data) is NOT reachable from this laptop: timed out 3 times; www.wmts.nrw.de and www.opengeodata.nrw.de too. Partial substitutes that answer: Ruhr area https://geodaten.metropoleruhr.de/dop/dop layer DOP, 10 cm: Dortmund Airport 200 image/jpeg 77574 B, sharp; Cologne city https://geoportal.stadt-koeln.de/wss/service/luftbilder_2024_wms/guest layer luftbilder_24: city centre 200 image/jpeg 180905 B, sharp but slow (6.6 s). Both WMS EPSG:3857.",
+     "photo_m": 0.1,
+     "heights": "Mapterhorn at Duesseldorf Airport: z16 200, z17 404; z14 decoded to 23.0..38.8 m. 1 m, dl-de/zero-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "partly sharp",
+     "needs_key": false,
+     "notes": "Duesseldorf Airport has no proven sharp photo from this network, and Cologne Bonn Airport was not probed. Ruhr layer has no licence in the index."
+    },
+    {
+     "country": "Germany - Rhineland-Palatinate",
+     "photo": "https://geo4.service24.rlp.de/wms/rp_dop20.fcgi layer rp_dop20, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Frankfurt-Hahn: 200 image/jpeg 47367 B, sharp runway.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn 1 m, dl-de/by-2-0 (not probed inside the state). My guessed state WCS address gave 403.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - Saarland",
+     "photo": "https://geoportal.saarland.de/freewms/truedop layer sl_dop20_rgb, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Saarbruecken Airport: timed out twice at 28 s, then 200 image/jpeg 33347 B in 1.1 s, sharp. /freewms/dop2023 also 200 but took 21 s.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn 1 m, dl-de/by-2-0 (not probed inside the state). State /freewms/dgm is shaded relief only.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Unreliable speed; use long timeouts and retries."
+    },
+    {
+     "country": "Germany - Saxony",
+     "photo": "https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest layer sn_dop_020, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Leipzig/Halle Airport: 200 image/jpeg 59083 B, sharp.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn 1 m, dl-de/by-2-0 (not probed inside the state). My guessed state WCS gave 404 and the download site timed out.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Germany - Saxony-Anhalt",
+     "photo": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest layer lsa_lvermgeo_dop20_2, 20 cm, open per the index. NOT reachable from this laptop: connection timed out 3 times, host root too.",
+     "photo_m": 10,
+     "heights": "Mapterhorn 1 m, dl-de/by-2-0 (not probed inside the state).",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Verdict is for this laptop's network only."
+    },
+    {
+     "country": "Germany - Schleswig-Holstein",
+     "photo": "https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD layer sh_dop20_rgb (address and layer from memory, unconfirmed). NOT reachable from this laptop: connection timed out 3 times, host root too.",
+     "photo_m": 10,
+     "heights": "Mapterhorn 1 m, CC BY 4.0 (not probed inside the state).",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Verdict is for this laptop's network only."
+    },
+    {
+     "country": "Germany - Thuringia",
+     "photo": "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP layer th_dop, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Erfurt-Weimar Airport: 200 image/jpeg 28605 B, sharp runway.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn 1 m, dl-de/by-2-0 (not probed inside the state). State WMS .../services/DGM capabilities 200, but that is pictures, not values.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false
+    },
+    {
+     "country": "Denmark",
+     "photo": "Official services need a key: api.dataforsyningen.dk and wms.datafordeler.dk both returned 401. A keyless third-party proxy made for OpenStreetMap mappers works: https://osmtools.septima.dk/mapproxy/tiles/1.0.0/kortforsyningen_ortoforaar/EPSG3857/{z}/{x}/{y}.jpeg (EPSG:3857, max z21). Copenhagen Airport: z18 200 image/jpeg 17245 B, z17 200 26428 B, sharp, with a faint small red mark in the middle of the tile.",
+     "photo_m": 0.125,
+     "heights": "Mapterhorn at Copenhagen Airport: z17 200 image/webp 39872 B, decoded 3.7..4.8 m. Source Danish 0.4 m, CC BY 4.0. Official height service: 401.",
+     "heights_m": 0.4,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "partly sharp",
+     "needs_key": true,
+     "notes": "The picture is sharp, but the proxy is someone else's server meant for map editing, and I found no permission for other uses. The clean route is the user's own free Danish key. photo_m is an estimate."
+    },
+    {
+     "country": "Norway",
+     "photo": "Mainland: no open keyless service. https://tilecache.norgeibilder.no (WMTS capabilities and tile) returned 499, token required. The old opencache.statkart.no timed out and opencache.geonorge.no does not exist. cache.kartverket.no has only maps, no photos. Svalbard is open: https://geodata.npolar.no/arcgis/rest/services/Basisdata/NP_Ortofoto_Svalbard_WMTS_3857/MapServer/tile/{z}/{y}/{x}, EPSG:3857, max z17; Longyearbyen Airport z16 200 image/jpeg 12837 B, sharp.",
+     "photo_m": 10,
+     "heights": "https://hoydedata.no/arcgis/rest/services/DTM/ImageServer/exportImage?bbox=...&bboxSR=3857&imageSR=3857&size=128,128&format=tiff&pixelType=F32&f=image: 200 image/tiff 66706 B float32, 204.10..205.52 m at Oslo Gardermoen. Mapterhorn there: z16 200, 1 m, CC BY 4.0. The WCS wcs.hoyde-dtm-nhm-25833 gave 400 on both tries.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO (includes Norway), Overture, Microsoft (421 files listed)",
+     "verdict": "satellite only",
+     "needs_key": true,
+     "notes": "Heights are excellent; mainland photos are not open."
+    },
+    {
+     "country": "Sweden",
+     "photo": "https://minkarta.lantmateriet.se/map/ortofoto WMS (1.3.0, EPSG:3857), layers Ortofoto_0.5, Ortofoto_0.4, Ortofoto_0.25, Ortofoto_0.16. Answers without a key: Stockholm Arlanda 200 image/jpeg 32606 B (6.0 s, all layers) and 200 21299 B (0.8 s, Ortofoto_0.16), sharp. This is the back end of the public map website, not a published open service.",
+     "photo_m": 0.16,
+     "heights": "Mapterhorn at Arlanda: z16 200, z17 404; z14 decoded to 18.6..36.0 m. Source Lantmateriet 1 m, CC0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "partly sharp",
+     "needs_key": false,
+     "notes": "Technically sharp, but permission is unclear: the only confirmed CC0 photos are the historical ones, and OSM mappers say approval did not cover the viewing service. Open city services also exist (Gothenburg, Stockholm); not probed. National coverage of the 0.16 to 0.5 m layers was not checked."
+    },
+    {
+     "country": "Finland",
+     "photo": "https://tiles.kartat.kapsi.fi/ortokuva layer ortokuva, WMS 1.1.1 SRS=EPSG:3857, keyless volunteer mirror of the National Land Survey photos. Helsinki Airport: 200 image/jpeg 38776 B, sharp; capabilities say AccessConstraints none. The tile address /ortokuva/{z}/{x}/{y}.jpg redirects to a host with a certificate error, so use WMS. The official National Land Survey service needs a key (known, not probed).",
+     "photo_m": 0.5,
+     "heights": "https://paituli.csc.fi/geoserver/paituli/wcs coverage paituli__mml_dem_2m_2018, axes E,N: 200 image/tiff float32, 43.38..46.80 m near Helsinki Airport. Mapterhorn there: z15 200, z16 404; 2 m, CC BY 4.0.",
+     "heights_m": 2,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Single volunteer-run host: cache hard and go gently. Photo licence should be CC BY 4.0 like the heights; not read by me."
+    },
+    {
+     "country": "Iceland",
+     "photo": "https://gis.natt.is/mapcache/web-mercator/wmts/1.0.0/grunnkort-loftmynd/default/{TileMatrixSet}/{TileMatrix}/{TileRow}/{TileCol}.png, TileMatrixSet EPSG:3857. Keyless but only covers a block in the Westfjords area and a small patch to the south-west (seen on a whole-country picture, 200 image/png 53270 B). Layer reykjanes_ortho covers part of the Reykjanes peninsula and drones_orthographics small spots. Keflavik and Reykjavik airports: 200 but empty (4655 B).",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Keflavik has nothing sharper than z12 (z13-z17 404): 10 m Icelandic DEM, CC BY 4.0, decoded 20.5..54.0 m. The gis.natt.is WCS lists only hillshades and derivatives, no raw elevation layer.",
+     "heights_m": 10,
+     "buildings": "OpenFreeMap, Overture, Microsoft (136 files listed). EUBUCCO does not list Iceland.",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Coverage may grow; worth checking again later. Photo resolution and licence not checked."
+    },
+    {
+     "country": "Estonia",
+     "photo": "Tiles https://tiles.maaamet.ee/tm/tms/1.0.0/foto@GMC/{z}/{x}/{-y}.png (EPSG:3857, y counted from the south, z18 max, returns jpeg) or WMS https://kaart.maaamet.ee/wms/alus-geo layer of10000. Keyless. Tallinn Airport: tile z18 200 image/jpeg 7240 B; WMS 200 image/jpeg 46973 B; both sharp. The WMS prints a small agency watermark, the tile did not.",
+     "photo_m": 0.3,
+     "heights": "https://teenus.maaamet.ee/ows/wcs-dtm coverage dtm-1 (also dtm-10, dtm-25), axes x,y, accepts EPSG:3857: 200 image/tiff float32, 38.28..39.87 m at Tallinn. Mapterhorn there: z16 200, 1 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "photo_m is the z18 tile size at that latitude. Licence: Estonian Land Board open data; terms not read by me."
+    },
+    {
+     "country": "Latvia",
+     "photo": "Live service https://geoserver.lvmgeo.lv/wms62531a9bfcfa4015856924e94076a178 layer Orto_8cikls is NOT reachable from this laptop (timed out twice, host root too). Working alternative, files not tiles: https://s3.storage.pub.lvdc.gov.lv/lgia-opendata/ortofoto_rgb_v6/{sheet}/{sheet}-{nn}_{n}.tif, listed in LGIA_OpenData_Ortofoto_rgb_v6_saites.txt (1.8 MB, 10781 tif lines). 0.25 m, 10000x10000 px, uncompressed, internally tiled 512x512, no overviews, Latvian national grid. One 786 KB range read gave a sharp forest tile. Riga Airport's sheet was not probed.",
+     "photo_m": 0.25,
+     "heights": "Mapterhorn at Riga Airport has nothing sharper than z12 (z13-z17 404): 20 m, CC BY 4.0, decoded 1.5..23.0 m. Finer Latvian files not probed successfully (403 on guessed lists).",
+     "heights_m": 20,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "partly sharp",
+     "needs_key": false,
+     "notes": "Probably covers the whole country, but needs special code: sheet lookup, range reads (786 KB per 128 m tile), reprojection and own overviews. Version 7 and 8 lists gave 403."
+    },
+    {
+     "country": "Lithuania",
+     "photo": "https://www.geoportal.lt/arcgis/rest/services/NZT/ORT10LT_Web_Mercator_102100/MapServer/export?bbox=...&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image (native EPSG:3857). Newest mosaic of the whole country: NZT/ORT_recent/MapServer (native EPSG:3346, server reprojects). Keyless. Vilnius Airport: 200 image/jpeg 50187 B and 200 45815 B, both sharp. The direct /tile/{z}/{y}/{x} address gave 404 at z18, so use export.",
+     "photo_m": 0.5,
+     "heights": "Mapterhorn at Vilnius has nothing sharper than z12 (z13-z17 404): 30 m Copernicus, decoded 78.0..230.5 m. No open Lithuanian height service found.",
+     "heights_m": 30,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Copyright National Land Service. The service text mentions rules for use in other information systems; read them first. photo_m is from the ORT10LT product as I know it, not measured."
+    }
+   ],
+   "europe_wide": [
+    {
+     "name": "Mapterhorn terrain tiles",
+     "what": "Heights for all of Europe from one address, built from the national lidar models. Terrarium encoding, the same as the AWS fallback already used, but webp and 512 px tiles. Best single upgrade found.",
+     "url": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+     "resolution_m": 1,
+     "licence": "Per source, mostly CC BY 4.0, CC0, OGL or German open data; list at https://download.mapterhorn.com/attribution.json",
+     "probe": "17 airports, keyless. z17 works at Edinburgh and Copenhagen; z16 at Heathrow, Cardiff, Brussels, Luxembourg, Duesseldorf, Hamburg, Oslo, Arlanda, Tallinn; z15 at Helsinki; only z12 at Belfast, Dublin, Keflavik, Riga, Vilnius. Decoded heights agree with the national samples at Oslo, Helsinki and Tallinn. A missing tile returns 404, so fall back to a lower zoom. Usage limits not found or checked."
+    },
+    {
+     "name": "OpenFreeMap vector tiles",
+     "what": "Easiest live buildings source: OSM vector tiles with a render_height field, streamed per tile without a key. Many OSM buildings have no real height, so values are often defaults.",
+     "url": "https://tiles.openfreemap.org/planet (TileJSON gives the current dated tile address)",
+     "licence": "OSM data, ODbL",
+     "probe": "TileJSON 200 and lists render_height; one z14 pbf tile 200, 2184 B (a sea tile, so building content was not inspected)"
+    },
+    {
+     "name": "Overture Maps buildings",
+     "what": "Merged footprints (OSM, Microsoft, Esri and others) with a height field where known. Also a ready tile archive that can be read by byte ranges.",
+     "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=buildings/type=building/ and https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles",
+     "licence": "ODbL",
+     "probe": "Listing 200: 512 parquet files, 277.7 GB worldwide. PMTiles file 181 GB, 127-byte range read 206 with a valid header. Share of European buildings with height: not found."
+    },
+    {
+     "name": "EUBUCCO v0.2",
+     "what": "322+ million buildings in the EU27, Norway, Switzerland and UK. Height for 100%: 43.2% measured, 56.7% estimated by machine learning. Not Iceland. Good for baking per region, not for live streaming.",
+     "url": "https://eubucco.com/data/ (files under https://s3.eubucco.com/eubucco/v0.2/)",
+     "licence": "v0.1 was mostly ODbL with a few exceptions; v0.2 licence page not read",
+     "probe": "Data and docs pages read; Parquet, GPKG and SHP by NUTS region. No data file downloaded."
+    },
+    {
+     "name": "Microsoft Global ML Building Footprints",
+     "what": "Footprints from satellite photos, some with height, as gzip files per map square. Useful gap filler for Iceland, Ireland and Norway.",
+     "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv",
+     "licence": "ODbL (from memory, not checked)",
+     "probe": "Index 200, 7.2 MB. Files listed: Germany 190, UK 194, Norway 421, Sweden 412, Finland 352, Iceland 136, Ireland 56, Denmark 51, Latvia 55, Lithuania 45, Estonia 44, Belgium 26, Luxembourg 4. No footprint file opened."
+    },
+    {
+     "name": "GHSL building height (GHS-BUILT-H R2023A)",
+     "what": "Average building height grid, coarse. Only useful to guess a height where nothing else exists.",
+     "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_H_GLOBE_R2023A/",
+     "resolution_m": 100,
+     "licence": "Open with attribution (from memory, not checked)",
+     "probe": "302 redirect, not followed; contents not probed"
+    },
+    {
+     "name": "Geofabrik OSM extracts",
+     "what": "Best bulk source for airports (runways, taxiways, stands, terminals): download per country once and filter for aeroway.",
+     "url": "https://download.geofabrik.de/europe/{country}-latest.osm.pbf",
+     "licence": "ODbL",
+     "probe": "Header checks only, all 200. Whole Europe 35.8 GB. MB: Germany 4911, UK 2308, Norway 1382, Sweden 1124, Finland 782, Belgium 702, Denmark 500, Ireland and NI 422, Lithuania 225, Latvia 142, Estonia 126, Iceland 65, Luxembourg 48 (about 12.7 GB in total). Also Italy 2266, Poland 2135, Spain 1516."
+    },
+    {
+     "name": "Overpass API",
+     "what": "Live OSM queries. Fine for one airport at a time or an aeroway-only query per country, not for bulk.",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "ODbL",
+     "probe": "Status page 200 with free slots. Published guidance: about 10,000 requests and under about 1 GB per day; default timeout 180 s and 512 MiB memory. No airport query was run."
+    },
+    {
+     "name": "Hosts this laptop cannot reach",
+     "what": "Connections to these timed out while other servers worked: NRW, Hamburg, Bremen, Schleswig-Holstein, Saxony-Anhalt, Luxembourg tile hosts, Latvia lvmgeo. Possibly blocked by region or network; the cause was not established. The app should mark a failed host as down and use the satellite fallback quickly.",
+     "probe": "2 to 3 tries each over the session, about 21 to 28 s per timeout"
+    },
+    {
+     "name": "Sources deliberately not used",
+     "what": "The OSM editor layer index contains other people's keys (Norway webatlas, Danish Datafordeler), and ArcGIS Online lists proxies to licensed Irish and Northern Irish photos plus a Welsh address with a login in it. They are not open and should not go into the app. Photo licences were mostly taken from that index and not read one by one.",
+     "url": "https://osmlab.github.io/editor-layer-index/imagery.geojson",
+     "probe": "Index 200, 6.9 MB; none of the keyed or proxied services were called"
+    }
+   ]
+  }
+ },
+ "verified": {
+  "verify:south-east": {
+   "countries": [
+    {
+     "country": "Portugal",
+     "photo": "WMS 1.3.0 https://cartografia.dgterritorio.gov.pt/wms/ortos2025? layer Ortos2025-RGB, EPSG:3857, 0.25 m mainland (public editor imagery index), no key; also https://ortos.dgterritorio.gov.pt/wms/ortosat2023? layer ortoSat2023-CorVerdadeira, 0.3 m. Licence not verified. RE-PROBE Porto (ortos2025) and Faro (ortosat2023): both FAILED, TCP connection timeout after 22 s, HTTP 000, 0 bytes. The agency's main website and the national data catalogue (snig.dgterritorio.gov.pt) also time out.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "Mapterhorn https://tiles.mapterhorn.com/{z}/{x}/{y}.webp, source 'pt' (DGT, 0.5 m, CC BY 4.0). RE-PROBE Porto z16: HTTP 200, 72560 bytes, 68-103 m. Madeira z13: HTTP 200, 5956 bytes, 0-139 m (10 m source). Azores (Ponta Delgada): z13 is HTTP 404, z12 HTTP 200, 52490 bytes, 0-475 m, so 30 m there.",
+     "heights_m": 0.5,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "Confirmed: unreachable at two new places and on several hosts of the agency, a second fetch route also timed out on the catalogue, so it does not look like a bad URL. On paper mainland is sharp (0.25 m); recheck later. Added: Azores heights are 30 m only. Island photos: the national catalogue lists a Madeira 0.1 m photo service, but its address could not be read (catalogue unreachable); the Madeira server that does answer (https://geoservices.madeira.gov.pt/geoserver/fotografia_aerea/wms) lists only historical photos of Funchal. The Azores catalogue lists 0.4 m photo tile services per island, but its site answers HTTP 403."
+    },
+    {
+     "country": "Spain (south, Canaries)",
+     "photo": "TMS https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg (Y flipped) or WMTS https://www.ign.es/wmts/pnoa-ma layer OI.OrthoimageCoverage, TILEMATRIXSET GoogleMapsCompatible, EPSG:3857, no key. Licence CC BY 4.0 scne.es, no fees (read from the capabilities). RE-PROBE Seville z18 TMS: HTTP 200, 7040 bytes, image/jpeg 256 px, runway sharp. Tenerife South z18 WMTS: HTTP 200, 10585 bytes, sharp. Fuerteventura z19: HTTP 200, 4724 bytes, sharp. Seville z20: HTTP 404.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn, sources es2a-c (2 m), es5a-d (5 m), esmdt50a-d (0.5 m), CC BY 4.0 scne.es. RE-PROBE Seville z16: HTTP 200, 54452 bytes, 24-29 m. Tenerife South z16: HTTP 200, 62164 bytes, 41-67 m.",
+     "heights_m": 0.5,
+     "buildings": "OpenStreetMap / Overture. Spanish cadastre WFS https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx: connection timeout again.",
+     "verdict": "sharp",
+     "notes": "Confirmed, with corrections: tiles go to z19, not z20 (capabilities say pregenerated to level 19, and z20 returned 404). Resolution is a mix of 0.25 m and 0.5 m, not 0.25 m everywhere. Photo licence is now read: CC BY 4.0. Zoomed out beyond about 1:70,000 the service shows Sentinel-2 instead."
+    },
+    {
+     "country": "Italy",
+     "photo": "NATIONAL: http://wms.pcn.minambiente.it/ogc?MAP=/ms_ogc/WMS_v1.3/raster/ortofoto_colore_12.map WMS 1.3.0, LAYERS=OI.ORTOIMMAGINI.2012.32,OI.ORTOIMMAGINI.2012.33 STYLES=, (one comma), EPSG:3857, 0.5 m (read from the capabilities), 2009-2012 flights, plain HTTP, max width 2048, visible only closer than 1:100,000, no key, capabilities say no conditions and no access limits. RE-PROBES all HTTP 200 image/jpeg 512 px with sharp runways: Verona 47512 bytes, Palermo 29801, Naples 20141, Reggio Calabria 27286 (1.6-2.1 s each). REGIONS (EPSG:3857, no key), all HTTP 200 and really photos at new places: Lombardy https://www.cartografia.servizirl.it/arcgis2/rest/services/BaseMap/Ortofoto2021/ImageServer/exportImage, Bergamo 46526 bytes. Emilia-Romagna https://servizigis.regione.emilia-romagna.it/wms/AGEA2023_rgb layer Agea2023_RGB, Rimini 24862. Tuscany http://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc& layer rt_ofc.5k22.32bit, Florence 35421, a line of copyright text on the left edge of every image. Lazio https://geoportale.regione.lazio.it/geoserver/ows layer geonode:2020_AGEA_25833_COG, Ciampino 42866. Puglia http://webapps.sit.puglia.it/arcgis/rest/services/BaseMaps/Ortofoto2023/ImageServer/exportImage, Bari 28877. South Tyrol https://geoservices.buergernetz.bz.it/mapproxy/p_bz-Orthoimagery/wms layer Aerial-2023-RGB, Brixen 59874.",
+     "photo_m": 0.5,
+     "needs_key": false,
+     "heights": "Mapterhorn: TINITALY 10 m for the whole country (ends at z13), finer in some regions. RE-PROBE Verona z13 HTTP 200, 20414 bytes, 53-80 m, and z14 HTTP 200, 61-74 m; Palermo z14 HTTP 200, 27376 bytes, 0-27 m; Florence z14 HTTP 404 (10 m area).",
+     "heights_m": 10,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Confirmed at ten new places. The PCN server was quick this time (about 2 s), not 22-24 s, so its speed varies; keep parallel requests low. Regional licence texts were not read. Regional layers are finer (0.2 m is a published figure, not measured). A Sardinia regional address I guessed does not resolve. Regional services for Campania, Calabria, Basilicata, Marche, Abruzzo, Molise, Liguria, Friuli, Trentino, Aosta: not probed; the national layer covers them."
+    },
+    {
+     "country": "Austria",
+     "photo": "XYZ https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg (y before x), EPSG:3857, 0.3 m, max z20, whole country, no key. CC BY 4.0 (general knowledge, not read). RE-PROBE Salzburg z18: HTTP 200, 7458 bytes, image/jpeg 256 px, runway sharp. Graz z20: HTTP 200, 8527 bytes, softer, as expected beyond 0.3 m. Second source https://kataster.bev.gv.at/ortho/ows WMS layer bev:RGB, Graz airport: HTTP 200, 30580 bytes, sharp. Tyrol https://gis.tirol.gv.at/arcgis/services/Service_Public/orthofoto/MapServer/WmsServer layer Image_Aktuell_RGB, Lienz: HTTP 200, 79374 bytes, sharp.",
+     "photo_m": 0.3,
+     "needs_key": false,
+     "heights": "Mapterhorn, source at1 (BEV 1 m, CC BY 4.0) plus state models. RE-PROBE Innsbruck z16: HTTP 200, 30974 bytes, 577-580 m.",
+     "heights_m": 1,
+     "buildings": "basemap.at vector tiles https://mapsneu.wien.gv.at/basemapv/bmapv/3857/tile/{z}/{y}/{x}.pbf: HTTP 200, 17440 bytes at z14 (layer contents not inspected). Otherwise OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Confirmed at three new places. z19 is enough; z20 adds little."
+    },
+    {
+     "country": "Czechia",
+     "photo": "XYZ (ArcGIS cache) https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}, EPSG:3857, whole country, no key, (c) CUZK. RE-PROBE Brno airport z18: HTTP 200, 14320 bytes, image/jpeg 256 px, runway sharp (very bright). Brno city z20: HTTP 200, 9878 bytes, still crisp, which fits 0.2 m or better.",
+     "photo_m": 0.2,
+     "needs_key": false,
+     "heights": "Finest: https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer/exportImage?bbox=..&bboxSR=3857&imageSR=3857&size=256,256&format=tiff&pixelType=F32&f=image, 2 m. RE-PROBE Ostrava: HTTP 200, 263322 bytes, 256 x 256 float32 TIFF that decodes, but the values were not converted to metres and checked. Mapterhorn source cz (5 m, CC BY 4.0): Brno z14 HTTP 200, 29930 bytes, 226-239 m.",
+     "heights_m": 2,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Confirmed. The service description says the tiles are meant to be combined with other web maps and used in 3D; it only asks for (c) CUZK. Exact photo licence text still not read. Check nodata values when using the 2 m heights."
+    },
+    {
+     "country": "Slovakia",
+     "photo": "XYZ https://ofmozaika.tiles.freemap.sk/{z}/{x}/{y}.jpg, EPSG:3857, max z20, whole country (GKU and NLC, photos 2021-2023), no key. RE-PROBE Poprad airport z18: HTTP 200, 10688 bytes, image/jpeg 256 px, runway sharp. Kosice city z20: HTTP 200, 15733 bytes, roof detail visible. Older mosaics: ofmozaika2c (2020-2022) and ofmozaika1c (2017-2019) on the same pattern, not probed.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn source sk (1 m, CC BY 4.0). RE-PROBE Poprad z16: HTTP 200, 40128 bytes, 702-709 m.",
+     "heights_m": 1,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Confirmed. Volunteer mirror (Freemap Slovakia), not a government server: fetch gently, cache, credit GKU and NLC. The z20 sample supports 0.25 m or better, at least in cities."
+    },
+    {
+     "country": "Poland",
+     "photo": "NATIONAL: WMTS https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution layer ORTOFOTOMAPA, set EPSG:3857, no key. RE-PROBE Krakow: FAILED, name not resolved by the laptop's DNS; a direct connection to the public address 91.223.135.44 timed out after 21 s. CITY SERVERS THAT WORK (WMS, EPSG:3857, no key), all HTTP 200 image/jpeg 512 px, runways sharp: Poznan airport http://wms2.geopoz.poznan.pl/geoserver/ortogpkg/wms layer ortofotomapa_biezaca, STYLES=raster, 29432 bytes; Wroclaw airport https://gis1.um.wroc.pl/arcgis/services/ogc/OGC_ortofoto_2018/MapServer/WmsServer layer 0 (2018), 39758 bytes; Lodz airport https://mapa.lodz.pl/3/services/OGC/Ortofotomapa/MapServer/WmsServer layer 0 (2017), 60559 bytes. FAILED: Rzeszow county server returned a blank white picture over the airport; Gdansk http://mapa.gdansk.gda.pl timed out.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn sources pl1 (1 m) and pl5 (5 m). RE-PROBE Krakow z16: HTTP 200, 22616 bytes, 236-239 m.",
+     "heights_m": 1,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "partly sharp",
+     "notes": "CHANGED from satellite only to partly sharp: three city servers give sharp photos over Poznan, Wroclaw and Lodz airports. The rest, including Warsaw, Krakow and Gdansk, stays on satellite while the national service is unreachable. Watch out: at a second Poznan point (52.33 N, 16.97 E) the Poznan layer gave a very blurred background picture instead of white, so clip it to the city. photo_m is a cautious estimate for the cities (Wroclaw is published as 0.04 m). Poznan has a public reuse page and Lodz a permission page for OpenStreetMap; Wroclaw's licence is unknown. Other city servers (Warsaw, Krakow, Katowice, Bytom, Gliwice and more): not probed."
+    },
+    {
+     "country": "Hungary",
+     "photo": "XYZ https://orto1.tile.openstreetmap.hu/fomi_2015/{z}/{x}/{y}.webp, EPSG:3857, 0.4 m, max z18, national, 2015, no key. RE-PROBE z18, image/webp 256 px: Pecs HTTP 200, 6366 bytes; Heviz-Balaton HTTP 200, 4802 bytes; Szeged city HTTP 200, 18026 bytes, all sharp. Central area only: .../fomi_2016/{z}/{x}/{y}.webp, Kecskemet HTTP 200, 4244 bytes, sharp. The leaf-off 0.2 m sets (fomi_2015-2020_lombtalan_20cm, fomi_2016_lombtalan_20cm) returned HTTP 404 at Debrecen, central Budapest and Gyor, so they are small-area only.",
+     "photo_m": 0.4,
+     "needs_key": false,
+     "heights": "30 m only: Mapterhorn ends at z12. RE-PROBE Pecs z12: HTTP 200, 60918 bytes, 131-260 m; z13 HTTP 404.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Confirmed at four new places. Community mirror with permission described for OpenStreetMap use; credit Lechner Tudaskozpont and fetch gently. Photos are 11 years old."
+    },
+    {
+     "country": "Slovenia",
+     "photo": "WMS https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms layer SI.GURS.ZPDZ:DOF025_3857, EPSG:3857, 0.25 m, no key. RE-PROBE Maribor airport: HTTP 200, 30268 bytes, image/jpeg 512 px, very clear. Faster mirror (Y flipped): https://gis.level2.si/geoserver/gwc/service/tms/1.0.0/level2%3ADOF025_latest@EPSG%3A3857@jpeg/{z}/{x}/{-y}.jpeg, Portoroz airport z18: HTTP 200, 10295 bytes, sharp.",
+     "photo_m": 0.25,
+     "needs_key": false,
+     "heights": "Mapterhorn source si (1 m, CC BY 4.0). RE-PROBE Maribor z16: HTTP 200, 41178 bytes, 263-265 m.",
+     "heights_m": 1,
+     "buildings": "Official footprints now confirmed: WFS https://ipi.eprostor.gov.si/wfs-si-gurs-kn/wfs layer SI.GURS.KN:STAVBE_OBRIS returned one real building polygon as GeoJSON (HTTP 200, 900 bytes, coordinates in the national grid, not lat/lon). Otherwise OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "Confirmed. Now checked at three airports in total. Photo credit listed in the imagery index: CC BY, Geodetska uprava Republike Slovenije, 2020-2022."
+    },
+    {
+     "country": "Croatia",
+     "photo": "NATIONAL, WITH LOGO: WMS https://geoportal.dgu.hr/services/inspire/orthophoto_2023_2024/ows layer OI.OrthoimageCoverage, EPSG:3857, 0.5 m, no key, Croatian Open Licence. RE-PROBE HTTP 200 image/jpeg: Dubrovnik 48782 bytes, Pula 13248 (256 px). 2021_2022 Dubrovnik 54961 bytes. DOF5 2011 (https://geoportal.dgu.hr/services/dof/ows layer DOF5_2011) Split 29173 bytes. All four carry the large white GEOPORTAL logo in the middle, scaled to the picture size. ADDED, NO LOGO: 2019-2020 layer https://geoportal.dgu.hr/services/inspire/orthophoto_2019_2020/ows layer OI.OrthoimageCoverage, Split airport HTTP 200, 41891 bytes, sharp and clean. City tiles without logo (Y flipped, HTTP 200 image/png): https://tms.osm-hr.org/zagreb-2018/{z}/{x}/{-y}.png, centre 122785 bytes and Zagreb airport 102631 bytes; https://tms.osm-hr.org/rijeka-2020/{z}/{x}/{-y}.png, 150305 bytes.",
+     "photo_m": 0.5,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Split HTTP 200, 59882 bytes, 0-600 m; z13 HTTP 404.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "CHANGED, important: the logo problem is solvable. The 2019-2020 national layer came back clean, so use it as the base instead of 2023-2024. It was viewed at one place only (Split); check a second place, and whether the whole country is covered, before relying on it. The newer layers do carry the logo and a smaller or larger request does not remove it."
+    },
+    {
+     "country": "Bosnia and Herzegovina",
+     "photo": "Republika Srpska only: https://geoportal.rgurs.org/geoserver/ows WMS layer ortofoto:Ortofoto2012, EPSG:3857, 2012, no key, no fees or access limits stated. RE-PROBE Trebinje: HTTP 200, 54910 bytes, image/jpeg 512 px, single cars and roofs visible. Bihac and Tuzla: HTTP 200 but blank white (2061 bytes), no coverage.",
+     "photo_m": 0.5,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Mostar HTTP 200, 79722 bytes, 37-963 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "partly sharp",
+     "notes": "Confirmed. Banja Luka and Trebinje are sharp; Sarajevo, Tuzla and Bihac are blank, so treat pure white as no data. The Federation agency announced a newer photo on its own portal, but its page could not be read (certificate error) and no open address was found. photo_m is an estimate; Trebinje looked at least that good."
+    },
+    {
+     "country": "Serbia",
+     "photo": "No reachable open photo service. RE-PROBE http://a3.geosrbija.rs: connection timeout after 21 s, HTTP 000. No photo service in the public imagery index and none found by search. Fallback EOX 2025.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Nis HTTP 200, 61940 bytes, 174-467 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "Confirmed. The agency says its photos (2015-2016 and 2020-2021) can be viewed on its portal, which does not answer from here. See the Copernicus 2 m mosaic in the Europe-wide list, also blocked here."
+    },
+    {
+     "country": "Montenegro",
+     "photo": "None usable. ADDED: a government site https://ortofoto2025.gov.me/ was announced in 2025 with new aerial and satellite photos for the whole country. PROBE: connection timeout after 21 s, HTTP 000; tile address, resolution and terms unknown. http://www.geoportal.co.me: connection timeout. Fallback EOX 2025, PROBE Podgorica z14: HTTP 200, 10172 bytes, image/jpeg, runway visible, very orange soil.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Tivat HTTP 200, 97368 bytes, 0-1577 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap: a small box beside Podgorica airport returned 83 building outlines.",
+     "verdict": "satellite only",
+     "notes": "Verdict confirmed, but the statement that no service exists was wrong: there is a new 2025 national photo site, unreachable from this connection. Best candidate to recheck."
+    },
+    {
+     "country": "Albania",
+     "photo": "WMTS https://geoportal.asig.gov.al/service/wmts layer orthophoto_2015:OrthoImagery_20cm, FORMAT image/jpeg, TILEMATRIXSET EPSG:4326 (matrix EPSG:4326:{z}, twice as many columns as rows) or EPSG:6870; not offered in EPSG:3857 for this layer. 0.2 m by name, 2015, no key, no fees or access limits stated. RE-PROBE HTTP 200 image/jpeg 256 px: Vlore z16 26635 bytes, Shkoder z16 26167, Saranda z17 21021, Gjirokaster z17 11606, a field at 41.10 N 20.05 E z17 16054, all viewed and sharp; Korce z16 29058, not viewed. Kukes: failed three times.",
+     "photo_m": 0.2,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Vlore HTTP 200, 56852 bytes, -2 to 234 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "partly sharp",
+     "notes": "Better than reported: coverage now shown from Shkoder in the north to Saranda in the south, and Vlore works. Still partly sharp because the server is unhealthy. Two of the Kukes requests returned HTTP 200 with a firewall web page, and one returned HTTP 400 saying the server's own tile storage is full. Always check that a reply is a JPEG, retry another zoom level, and fall back to satellite. Needs resampling from degrees. A newer layer ortofoto_2018:Ortofoto_2018 is listed, not probed."
+    },
+    {
+     "country": "North Macedonia",
+     "photo": "No reachable open photo service. RE-PROBE https://ossp.katastar.gov.mk: connection timeout after 21 s, HTTP 000. Nothing in the imagery index or by search. Fallback EOX 2025, PROBE Skopje z14: HTTP 200, 13865 bytes, image/jpeg, runway and terminal visible.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Ohrid HTTP 200, 87498 bytes, 699-1213 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "Confirmed. The satellite fallback is now probed over Skopje."
+    },
+    {
+     "country": "Kosovo",
+     "photo": "No reachable open photo service. RE-PROBE https://geoportal.rks-gov.net: name does not resolve. Fallback EOX 2025, PROBE Pristina z14: HTTP 200, 10307 bytes, image/jpeg, runway visible.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Gjakova HTTP 200, 71722 bytes, 343-604 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "Confirmed. The satellite fallback is now probed over Pristina."
+    },
+    {
+     "country": "Bulgaria",
+     "photo": "XYZ https://bg-imagery.openstreetmap.org/layer/maf-orthophoto-latest/{z}/{x}/{y}.png, EPSG:3857, max z20, agriculture ministry photos, no key. RE-PROBE image/png 256 px: Burgas z18 HTTP 200, 120205 bytes, runway slabs sharp; Plovdiv airport z18 HTTP 200, 111378 bytes, sharp; Plovdiv city z20 HTTP 200, 91433 bytes, cars visible but soft. Official WMS http://inspire.mzh.government.bg:8080/geoserver/ows layers RasterData:Orthoimagery_2020 to _2025, Fees NONE, AccessConstraints NONE. RE-PROBE 2023 over Plovdiv: HTTP 200 but blank white (2061 bytes).",
+     "photo_m": 0.4,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Varna HTTP 200, 64232 bytes, -1 to 329 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture. Official building WMS at inspire.cadastre.bg: not probed.",
+     "verdict": "sharp",
+     "notes": "Confirmed, now four airports in total. The official years each cover one part: from the capabilities, 2021 and 2024 the south (below about 42.8 N), 2022 and 2025 the north (above about 42.7 N), 2020 and 2023 the west and centre. So stack all of them and treat pure white as no data; 2023 alone is not enough. photo_m stays a cautious figure; the z20 sample looked finer than that."
+    },
+    {
+     "country": "Romania",
+     "photo": "None usable. RE-PROBE https://geoportal.ancpi.ro/network/rest/services: HTTP 200, folders AD, AU, BU, CP, GG, GN, HY, RS, TN, US, no photo folder; RS holds only survey reference points, not remote sensing pictures. Farm payment agency https://inspire.apia.org.ro: connection timeout. Fallback EOX 2025, PROBE Bucharest z14: HTTP 200, 11650 bytes, image/jpeg, runways clear.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m at every place tested: Mapterhorn z12 Iasi HTTP 200, 65356 bytes, 41-225 m; z14 returned HTTP 404 at Iasi, Constanta and Sibiu. The listed 0.5 m source ro (LAKI II) covers only part of the country and was not found at any tested airport.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture. The agency's server lists a BU/BU_View map service; contents not probed.",
+     "verdict": "satellite only",
+     "notes": "Confirmed. Six airports now tested for fine heights, none has them."
+    },
+    {
+     "country": "Moldova",
+     "photo": "WMS http://geodata.gov.md/geoserver/ows layer orthophoto:Ortofoto_2016_RM, EPSG:3857, 2016, plain HTTP, no key. RE-PROBE Balti airport: HTTP 200, 29744 bytes, image/jpeg 512 px, slabs visible. Tiraspol: blank white (2061 bytes), so not in Transnistria. WHOLE COUNTRY: https://maps2.ingeocad.md/geoserver/orthophoto/wms layer orthophoto:sat_ortho_2026 (2025-2026 satellite photo), Fees NONE, AccessConstraints NONE, no key. RE-PROBE HTTP 200 image/jpeg: Cahul 26996 bytes, Tiraspol 38241, Tiraspol airfield 20996, Ribnita 42122, Balti city at finer scale 26722 with single cars visible. A combined layer orthophoto:md_2016-21_tr_ratio5_new2 on the same server works at Balti (14785 bytes) and is blank at Tiraspol.",
+     "photo_m": 0.4,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Balti HTTP 200, 58730 bytes, 100-233 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "sharp",
+     "notes": "CHANGED from partly sharp to sharp: the 2026 satellite layer covers the north, south and Transnistria as well as Chisinau. Use the 2016-2021 aerial layers first and the 2026 satellite layer where they are white, or the 2026 layer alone for one consistent look. Native resolution is not stated; photo_m is an estimate from the samples. Credit the Moldovan geodesy agency."
+    },
+    {
+     "country": "Ukraine",
+     "photo": "No national service usable; the old national tiles were indexed only to z15 anyway and earlier timed out (not re-probed). A few cities (Vinnytsia, Cherkasy, Mykolaiv, Rivne) list their own photo tiles: not probed. Fallback EOX 2025, PROBE Kyiv Boryspil z14: HTTP 200, 9631 bytes, image/jpeg, runways and aprons clear.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Lviv HTTP 200, 71174 bytes, 299-355 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "Confirmed. The first report found the state geoportals were closed to the public on purpose, so satellite is the right choice."
+    },
+    {
+     "country": "Greece",
+     "photo": "None reachable. RE-PROBE cadastre open WMS http://gis.ktimanet.gr/wms/wmsopen/wmsserver.aspx (0.5 m whole country, 0.2 m in towns by its description): connection timeout after 21 s, HTTP 000. Environment ministry map server http://mapsportal.ypen.gr/geoserver/ows: HTTP 403. No other open service found by search. Fallback EOX 2025, PROBE Athens airport z14: HTTP 200, 16656 bytes, image/jpeg, runways and taxiways clear but very orange ground.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Santorini HTTP 200, 49726 bytes, 0-358 m; Corfu HTTP 200, 53154 bytes, -2 to 179 m.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "satellite only",
+     "notes": "Confirmed, and still the biggest gap. The Copernicus 2 m mosaic would be the natural upgrade but refuses this connection (see Europe-wide). Mapterhorn's own Sentinel-2 picture over Athens has paler, more natural ground than EOX 2025."
+    },
+    {
+     "country": "Cyprus",
+     "photo": "XYZ (ArcGIS cache) https://eservices.dls.moi.gov.cy/arcgis/rest/services/BASEMAPS/Orthoimagery_2019_WebMercator/MapServer/tile/{z}/{y}/{x}, EPSG:3857, 2019, no key, no copyright text in the service. RE-PROBE image/jpeg 256 px: Paphos airport z18 HTTP 200, 7841 bytes, sharp; Akrotiri z18 HTTP 200, 9785 bytes, sharp; Limassol z20 HTTP 200, 8787 bytes, cars crisp. Ercan in the north z16: HTTP 404, no tile.",
+     "photo_m": 0.15,
+     "needs_key": false,
+     "heights": "Mapterhorn source cy (1 m, CC BY 4.0). RE-PROBE Paphos z16: HTTP 200, 61456 bytes, 6-12 m.",
+     "heights_m": 1,
+     "buildings": "OpenStreetMap / Overture.",
+     "verdict": "partly sharp",
+     "notes": "Confirmed: the south is sharp, the north has no photo at two tested points. photo_m changed from 0.25 to 0.15 (estimate): at z20, about 0.12 m per pixel on the ground, the picture was still crisp. Licence text not read; the department says some data services need permission."
+    },
+    {
+     "country": "Malta",
+     "photo": "None usable. RE-PROBE planning authority server https://pamapserver.pa.org.mt/arcgis/rest/services: HTTP 403 (115 bytes), the geographic block; no attempt to get around it. INSPIRE copy https://malta.coverage.wetransform.eu/wms/ortho_2012/ows layer OI.OrthoimageCoverage: capabilities answer (no access limits, no EPSG:3857), but picture requests over Luqa in both EPSG:4326 and EPSG:25833 returned HTTP 200 with an XML error (399 bytes). Fallback EOX 2025, PROBE Luqa z14: HTTP 200, 15560 bytes, image/jpeg, runway visible.",
+     "photo_m": 10,
+     "needs_key": false,
+     "heights": "30 m: Mapterhorn z12. RE-PROBE Gozo HTTP 200, 17144 bytes, 0-145 m; Luqa z13 HTTP 404. The 1 m surface model on malta.coverage.wetransform.eu: not probed.",
+     "heights_m": 30,
+     "buildings": "OpenStreetMap.",
+     "verdict": "satellite only",
+     "notes": "Confirmed. The INSPIRE copy looks broken on its own side rather than mis-addressed, since it fails in two of its own listed coordinate systems."
+    }
+   ],
+   "europe_wide": [
+    {
+     "name": "Mapterhorn Terrain",
+     "what": "Best single height source, confirmed. National lidar models merged with Copernicus GLO-30 elsewhere. Terrarium encoding, 512 px webp, EPSG:3857 XYZ. Ends at z12 where only 30 m data exists, z13 in 10 m Italy, higher where finer data exists. Missing zooms return HTTP 404 with a short text, so fall back to the parent tile.",
+     "url": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+     "resolution_m": 0.5,
+     "licence": "Per source, mostly CC BY 4.0 or similar; list at https://download.mapterhorn.com/attribution.json (read, 94917 bytes)",
+     "probe": "Re-probed at a different place in all 23 countries: HTTP 200 image/webp 512 px with plausible heights everywhere, no key, 1 to 5 s per tile. Fine data confirmed at Porto, Seville, Tenerife, Innsbruck, Brno, Poprad, Krakow, Maribor and Paphos."
+    },
+    {
+     "name": "EOX Sentinel-2 cloudless 2025",
+     "what": "Newer satellite mosaic, same address pattern as the 2020 one, EPSG:3857. Runways clear at every tested airport. Dry ground looks strongly orange in Montenegro, Greece and Kosovo, so compare or colour-correct before switching.",
+     "url": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg",
+     "resolution_m": 10,
+     "licence": "CC BY-NC-SA 4.0, non-commercial (read from the capabilities). Fine for a private hobby project, not for a sold one.",
+     "probe": "z14 HTTP 200 image/jpeg over Podgorica 10172 bytes, Skopje 13865, Pristina 10307, Bucharest 11650, Kyiv 9631, Athens 16656, Luqa 15560"
+    },
+    {
+     "name": "Copernicus Very High Resolution Image Mosaic 2021 (added)",
+     "what": "Missed by the first report. True-colour mosaic from 2 to 4 m satellites over the EEA countries and the UK, in web mercator. Would be a big step up from 10 m in Greece, Serbia, Romania, Montenegro, North Macedonia, Kosovo and Malta. Not usable from this connection today.",
+     "url": "https://image.discomap.eea.europa.eu/arcgis/rest/services/GioLand/VHR2021_WM/ImageServer",
+     "resolution_m": 2,
+     "licence": "Published for viewing only, not for data download, because of licence limits on the source satellites. Keeping a tile cache may not be allowed; check before use.",
+     "probe": "Athens: HTTP 403 from the server's gateway (179 bytes) on both image.discomap.eea.europa.eu and copernicus.discomap.eea.europa.eu; the 2012, 2018 and LAEA versions also HTTP 403. No attempt made to get around the block. Picture quality therefore not seen."
+    },
+    {
+     "name": "Mapterhorn Imagery",
+     "what": "Second satellite option: Sentinel-2 for the world up to z13, 512 px webp, EPSG:3857. Paler, more natural ground than EOX 2025 in the Athens sample.",
+     "url": "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp",
+     "resolution_m": 10,
+     "licence": "Copernicus free and open licence for Sentinel-2 (as first reported, not re-read), so without the non-commercial limit of EOX",
+     "probe": "Athens z13: HTTP 200, 53896 bytes, image/webp 512 px, runways visible"
+    },
+    {
+     "name": "Copernicus GLO-30",
+     "what": "30 m surface heights as GeoTIFF in 1 degree files, usable with range reads. Already inside Mapterhorn; backup only.",
+     "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N36_00_E025_00_DEM/Copernicus_DSM_COG_10_N36_00_E025_00_DEM.tif",
+     "resolution_m": 30,
+     "licence": "Copernicus full, free and open licence (not re-read)",
+     "probe": "Header request for the Santorini file: HTTP 200, 3373505 bytes, range requests supported"
+    },
+    {
+     "name": "AWS terrarium tiles",
+     "what": "The current height fallback; still answers. Mapterhorn is the better first choice.",
+     "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+     "resolution_m": 30,
+     "licence": "Mixed open sources, attribution required (not re-read)",
+     "probe": "Header request z12: HTTP 200"
+    },
+    {
+     "name": "EU-DEM",
+     "what": "25 m European model, older and no improvement over Mapterhorn. Not recommended.",
+     "resolution_m": 25,
+     "licence": "not verified",
+     "probe": "Not probed as a dataset; the agency's map server returns HTTP 403 here."
+    },
+    {
+     "name": "Meta/WRI canopy height 1 m",
+     "what": "Tree heights as GeoTIFF files named by quadkey, with range reads, no key. Large files, read only parts of them.",
+     "url": "v1: https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{quadkey9}.tif ; v2: https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/{quadkey}.tif",
+     "resolution_m": 1,
+     "licence": "v1 CC BY 4.0 (general knowledge); v2 not verified",
+     "probe": "Confirmed: v1 sample file header HTTP 200, 81532660 bytes, range requests supported (same file as the first report); v2 folder listing answers without a key; no v2 file opened."
+    },
+    {
+     "name": "ETH Global Canopy Height 10 m (2020)",
+     "what": "Coarser tree height map in 3 degree files. Not suited to live streaming.",
+     "url": "https://libdrive.ethz.ch/index.php/s/cO8or7iOe5dT2Rt/download?path=%2F3deg_cogs&files=ETH_GlobalCanopyHeight_10m_2020_N42E018_Map.tif",
+     "resolution_m": 10,
+     "licence": "CC BY 4.0 (general knowledge)",
+     "probe": "Corrected: the address answers HTTP 303, a redirect, not the file itself. Redirect not followed, so file delivery is unproven."
+    },
+    {
+     "name": "OpenStreetMap buildings (Overpass)",
+     "what": "Building outlines for all countries, heights only where mappers added them. Fair-use public server, cache hard. It rejects requests with a fake browser name, so the simulator must send its own plain program name.",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "ODbL (read in the reply)",
+     "probe": "Beside Podgorica airport: 83 building outlines, HTTP 200, with a plain program name; the same request returned HTTP 406 with curl's default name and with a browser name"
+    },
+    {
+     "name": "Overture Maps buildings",
+     "what": "OpenStreetMap plus machine-detected outlines, useful for thin areas in the Balkans, Romania, Moldova and Ukraine. GeoParquet; better for pre-built regional extracts than live streaming.",
+     "url": "https://overturemaps-us-west-2.s3.amazonaws.com/release/2026-12-16.0/",
+     "licence": "ODbL for buildings (general knowledge)",
+     "probe": "Confirmed: bucket listing answers without a key, newest release 2026-12-16.0. No data file opened."
+    },
+    {
+     "name": "GlobalBuildingAtlas LoD1",
+     "what": "Worldwide building outlines with estimated heights. Not reachable as a live service from here.",
+     "url": "https://tubvsig-so2sat-vm1.srv.mwn.de/geoserver/ows (WFS)",
+     "licence": "CC BY-NC 4.0 according to the first report, non-commercial (not re-read)",
+     "probe": "Confirmed: HTTP 403. File download not probed."
+    }
+   ]
+  },
+  "verify:west-north": {
+   "countries": [
+    {
+     "country": "United Kingdom - England",
+     "photo": "No open national service, but two keyless county services exist that the first list missed. Hampshire (2013): https://a.hampshire.aerial.openstreetmap.org.uk/layer/gb_hampshire_aerial_rgb/{z}/{x}/{y}.png, XYZ EPSG:3857, max z20. Southampton Airport z18 200 image/png 135093 B and Farnborough Airport z18 200 127571 B, both sharp runways. Surrey (2009): https://a.surrey.aerial.openstreetmap.org.uk/layer/gb_surrey_aerial/{z}/{x}/{y}.png, max z21. Guildford z18 200 168305 B, near Farnborough z18 200 145359 B, just north of Gatwick z17 200 174169 B, all sharp. Heathrow in the Surrey layer: 200 but black (7062 B). Keyless. Licence text not read.",
+     "photo_m": 0.3,
+     "heights": "Mapterhorn at Manchester: z16 200 image/webp, 68.3..73.1 m (z17 404). Environment Agency 1 m, Open Government Licence. Direct Environment Agency WCS: HTTP 429 'too many requests' on my single try too, so unusable for streaming.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap vector tiles (OSM, render_height), EUBUCCO v0.2, Overture",
+     "verdict": "partly sharp",
+     "needs_key": false,
+     "notes": "Changed from satellite only. Hampshire and Surrey only; old photos on volunteer OpenStreetMap UK servers, so cache hard. Outside coverage the server returns black tiles with status 200, so detect black and fall back. photo_m is an estimate."
+    },
+    {
+     "country": "United Kingdom - Wales",
+     "photo": "No open keyless photo service found. datamap.gov.wales timed out again on a different address (gwc/service/wmts, 25 s, 0 bytes), so its layers remain unchecked.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Swansea: z16 200, 80.8..91.4 m (z17 404). Wales 1 m, Open Government Licence.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Heights confirmed at a second place."
+    },
+    {
+     "country": "United Kingdom - Scotland",
+     "photo": "No open keyless photo service found. The APGB service for Scotland is licensed. Regional forestry tiles not probed.",
+     "photo_m": 10,
+     "heights": "Mapterhorn: Glasgow Airport z17 200, 5.5..6.8 m; Inverness Airport z16 200, 6.2..8.4 m; Lossiemouth z16 200. Skye has nothing sharper than z12 (30 m). Lidar for Scotland 1 m, Open Government Licence.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Confirmed. Lidar gaps are real: Skye fell back to 30 m. The direct Scottish WMS/WCS was not re-probed."
+    },
+    {
+     "country": "United Kingdom - Northern Ireland",
+     "photo": "Coast strip only (about 200 m inland, 10 cm, 2021): https://tiles-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/Lot1_Ortho_NI/MapServer/tile/{z}/{y}/{x}, EPSG:3857, max z20 per the service. Portrush z17 200 image/png 79313 B, sharp beach. Bangor z17 200 but mostly empty (edge of strip). City of Derry Airport and a second coast point: 200 but empty (190 B). Copyright DAERA and Bluesky; reuse terms not read.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at City of Derry and Belfast City airports: nothing sharper than z12 (30 m). Better but download only: OSNI 10 m DTM as zip files by sheet on admin.opendatani.gov.uk, Open Government Licence (catalogue 200, no zip opened).",
+     "heights_m": 30,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Confirmed for photos: strip is sharp but no airport I tried was covered. Added the official 10 m height download with its licence."
+    },
+    {
+     "country": "Ireland",
+     "photo": "No open keyless photo service found. The national orthophotos are licensed (INSPIRE record: supplied on a licensed basis only).",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Cork and Shannon airports: nothing sharper than z12 (30 m); Shannon -0.5..55.5 m. Finer Irish lidar is open (CC BY 4.0, 0.13 to 5 m, patchy) at gsi.geodata.gov.ie/imagehost/rest/services/Lidar, but that server refused the connection from this laptop on 3 different paths.",
+     "heights_m": 30,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture, Microsoft",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Confirmed. Added the correct lidar address and licence (from data.gov.ie via web search); the data itself is unproven."
+    },
+    {
+     "country": "Belgium - Flanders",
+     "photo": "https://geo.api.vlaanderen.be/OMWRGBMRVL/wmts layer omwrgbmrvl, tileMatrixSet GoogleMapsVL (EPSG:3857), FORMAT=image/png, keyless. Antwerp Airport z18: 200 image/png 88173 B, photo of apron. Ostend Airport z20: 200 58305 B, grass, already past native detail. Capabilities: use is free of charge; full terms are on a separate page that returned 403 to me. A sister layer OFW/ofw (preliminary newest photos) also answered 200.",
+     "photo_m": 0.25,
+     "heights": "https://geo.api.vlaanderen.be/DHMV/wcs coverage DHMVII_DTM_1m, EPSG:31370, axes x,y: 200, float32 128x128 inside a multipart reply, 16.33..19.70 m at x 107000 y 187000. Mapterhorn at Ostend: z16 200, 3.8..6.2 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. z18 or z19 is enough. photo_m is an estimate."
+    },
+    {
+     "country": "Belgium - Brussels",
+     "photo": "Use the Flemish layer (earlier probe at the centre was sharp; I did not repeat it there). The region's own geoservices-grid.irisnet.be layer Ortho still gives 503. The Walloon layer is blank white in Brussels.",
+     "photo_m": 0.25,
+     "heights": "Mapterhorn at the city centre: z16 200, 18.1..39.0 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Heights confirmed in the city; regional photo server confirmed down."
+    },
+    {
+     "country": "Belgium - Wallonia",
+     "photo": "https://geoservices.wallonie.be/arcgis/services/IMAGERIE/ORTHO_LAST/MapServer/WmsServer layer 0, WMS 1.3.0 EPSG:3857, keyless. Charleroi Airport: 200 image/jpeg 64232 B, very sharp runway. Copyright SPW (2026); licence not read.",
+     "photo_m": 0.25,
+     "heights": "Mapterhorn at Charleroi Airport: z17 200, 185.0..187.3 m. Walloon terrain model 2021-2022, CC BY 4.0.",
+     "heights_m": 0.5,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. Outside Wallonia it returns blank white with status 200. The REST export form was not re-probed. photo_m is an estimate."
+    },
+    {
+     "country": "Luxembourg",
+     "photo": "https://wmts.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg (max z20, CC0 confirmed in the national catalogue). Still NOT reachable from this laptop: wmts and wmts4 timed out (16 s). The Walloon layer is blank at Luxembourg Airport, so no neighbour fills in.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Diekirch area: z16 200, 290.5..354.7 m. 0.5 m, CC0.",
+     "heights_m": 0.5,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Confirmed. Build it in as the first choice with a fast fallback; it becomes sharp on any network that reaches the host."
+    },
+    {
+     "country": "Germany - Baden-Wuerttemberg",
+     "photo": "https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C layer IMAGES_DOP_20_RGB, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Karlsruhe/Baden-Baden Airport: 200 image/jpeg 30925 B, sharp runway.",
+     "photo_m": 0.2,
+     "heights": "Use Mapterhorn: Baden-Baden z17 200, 123.4..124.7 m (0.25 m source, dl-de/by-2-0). The state WCS WCS_INSP_BW_Hoehe_Coverage_DGM1 answers (200 image/tiff 33086 B) but my sample held whole metres only (16 bit integers 123..125).",
+     "heights_m": 0.25,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Photo confirmed. Corrected: the state WCS is too coarse in height steps to use; it would make terraces. The 0.25 m source may not cover the whole state."
+    },
+    {
+     "country": "Germany - Bavaria",
+     "photo": "Tiles https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y} (EPSG:3857), 20 cm, keyless. Nuremberg Airport z18: 200 image/jpeg 6446 B, sharp runway markings. The WMS form was not re-probed.",
+     "photo_m": 0.2,
+     "heights": "https://download1.bayernwolke.de/a/dgm/dgm1/{E}_{N}.tif (EPSG:25832 km squares): 206 on a 1 KB range read of 650_5484. Mapterhorn at Nuremberg: z16 200, 308.8..311.6 m, CC BY 4.0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed."
+    },
+    {
+     "country": "Germany - Berlin",
+     "photo": "https://tiles.codefor.de/berlin/geoportal/luftbilder/2026-dop20rgb/{z}/{x}/{y}.png (EPSG:3857, max z20, 20 cm). Tempelhof z18: 200 image/png 108892 B, sharp. The Brandenburg WMS layer bebb_dop20c also covers Berlin: same spot 200 image/jpeg 85805 B, the same picture.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn at Tempelhof: z16 200, 47.8..49.8 m. The Brandenburg WCS bb_dgm also covers Berlin: 200, 47.74..48.53 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed, and settled the open question: Brandenburg's photo and height services both include Berlin, so one official source serves both states."
+    },
+    {
+     "country": "Germany - Brandenburg",
+     "photo": "https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms layer bebb_dop20c, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Cottbus: 200 image/jpeg 99040 B, sharp.",
+     "photo_m": 0.2,
+     "heights": "https://isk.geobasis-bb.de/ows/dgm_wcs coverage bb_dgm, axes x,y, EPSG:3857 accepted: 200 float32, 72.45..73.52 m at Cottbus. Mapterhorn there z16 200, 69.3..77.8 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed."
+    },
+    {
+     "country": "Germany - Bremen",
+     "photo": "geodienste.bremen.de still NOT reachable (timed out, 16 s); address still unconfirmed. The Lower Saxony layer stops exactly at the city border, blank white inside.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Bremen Airport: z16 200, 3.0..4.1 m. 1 m, CC BY 4.0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Photos confirmed unreachable from this network. Heights now proven inside Bremen."
+    },
+    {
+     "country": "Germany - Hamburg",
+     "photo": "geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt layer dop_zeitreihe_unbelaubt, 20 cm: still NOT reachable (timed out, 16 s). The Lower Saxony layer is blank in the city centre.",
+     "photo_m": 10,
+     "heights": "Mapterhorn in the city centre: z16 200, -2.9..25.6 m. 1 m, dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Confirmed for this network only."
+    },
+    {
+     "country": "Germany - Hesse",
+     "photo": "https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows layer he_dop20_rgb, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Kassel Airport: 200 image/jpeg 30911 B, sharp.",
+     "photo_m": 0.2,
+     "heights": "https://inspire-hessen.de/raster/dgm1/ows coverage he_dgm1, EPSG:25832, axes E,N: 200 float32 1 m, 254.05..260.96 m at Kassel Airport. Mapterhorn z16 there: 253.0..265.8 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed."
+    },
+    {
+     "country": "Germany - Mecklenburg-Vorpommern",
+     "photo": "https://www.geodaten-mv.de/dienste/adv_dop layer mv_dop, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Heringsdorf Airport: 200 image/jpeg 25796 B, sharp runway.",
+     "photo_m": 0.2,
+     "heights": "https://www.geodaten-mv.de/dienste/dgm_wcs coverage mv_dgm, axes x,y, EPSG:3857 accepted: 200 float32, 19.82..21.58 m at Heringsdorf. Mapterhorn z16 200.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. Correction: every picture carries a small 'GeoBasis-DE/M-V' text in its top left corner, so request large pictures and cut the edge off, or the text will repeat over the ground."
+    },
+    {
+     "country": "Germany - Lower Saxony",
+     "photo": "https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms layer ni_dop20, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Braunschweig Airport: 200 image/jpeg 17513 B, sharp runway; a rural spot in Emsland 200 28172 B.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn at Braunschweig: z16 200, 85.1..87.7 m, CC BY 4.0. State catalogue https://dgm.stac.lgln.niedersachsen.de/collections/dgm1/items: 200, one item found there; raster not read.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. Blank white with status 200 outside the state."
+    },
+    {
+     "country": "Germany - North Rhine-Westphalia",
+     "photo": "State service www.wms.nrw.de still NOT reachable (timed out). Substitutes: Ruhr area https://geodaten.metropoleruhr.de/dop/dop layer DOP, 10 cm, licence dl-de/by-2-0 (read in its capabilities): Essen/Muelheim Airport 200 image/jpeg 73918 B, sharp. Cologne https://geoportal.stadt-koeln.de/wss/service/luftbilder_2024_wms/guest layer luftbilder_24, dl-de/zero-2-0 per the index: Cologne Bonn Airport 200 181433 B (512 px, 21.6 s) and 200 36447 B (256 px, 1.2 s), sharp. Both WMS EPSG:3857, keyless.",
+     "photo_m": 0.1,
+     "heights": "Mapterhorn at Cologne Bonn: z16 200, 60.4..70.0 m. 1 m, dl-de/zero-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "partly sharp",
+     "needs_key": false,
+     "notes": "Improved: Cologne Bonn Airport is covered and the Ruhr licence is now known. Duesseldorf Airport is blank white in the Ruhr layer, so it stays satellite only here. Rest of the state too."
+    },
+    {
+     "country": "Germany - Rhineland-Palatinate",
+     "photo": "https://geo4.service24.rlp.de/wms/rp_dop20.fcgi layer rp_dop20, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Trier: 200 image/jpeg 68225 B, sharp roofs.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn at Trier: z16 200, 133.6..142.0 m. dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed; heights now proven inside the state."
+    },
+    {
+     "country": "Germany - Saarland",
+     "photo": "https://geoportal.saarland.de/freewms/truedop layer sl_dop20_rgb, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Homburg: 200 image/jpeg 62112 B in 1.8 s, sharp houses.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn at Homburg: z16 200, 231.0..247.6 m. dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. It was fast on my only try; earlier timeouts were reported, so keep retries."
+    },
+    {
+     "country": "Germany - Saxony",
+     "photo": "https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest layer sn_dop_020, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Dresden Airport: 200 image/jpeg 63673 B, sharp taxiway.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn at Dresden Airport: z16 200, 218.2..226.2 m. dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed; heights now proven inside the state. Blank white over Halle, so it does not help Saxony-Anhalt."
+    },
+    {
+     "country": "Germany - Saxony-Anhalt",
+     "photo": "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest layer lsa_lvermgeo_dop20_2: still NOT reachable (timed out, 16 s).",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Magdeburg: z16 200, 77.5..81.0 m. dl-de/by-2-0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Confirmed for this network only; heights now proven inside the state."
+    },
+    {
+     "country": "Germany - Schleswig-Holstein",
+     "photo": "https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD layer sh_dop20_rgb: still NOT reachable (timed out); address still unconfirmed.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Kiel Airport: z16 200, 27.7..32.7 m. CC BY 4.0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "Confirmed for this network only; heights now proven inside the state."
+    },
+    {
+     "country": "Germany - Thuringia",
+     "photo": "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP layer th_dop, WMS 1.3.0 EPSG:3857, 20 cm, keyless. Altenburg Airport: 200 image/jpeg 35034 B, sharp runway.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn at Altenburg: z16 200, 176.6..196.2 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed; heights now proven inside the state."
+    },
+    {
+     "country": "Denmark",
+     "photo": "Official service api.dataforsyningen.dk: 401 without a key (re-checked). Keyless third-party proxy for OpenStreetMap mappers: https://osmtools.septima.dk/mapproxy/tiles/1.0.0/kortforsyningen_ortoforaar/EPSG3857/{z}/{x}/{y}.jpeg (max z21). Aalborg Airport z18: 200 image/jpeg 14314 B in 3.5 s, sharp grass, no red mark visible in this tile.",
+     "photo_m": 0.125,
+     "heights": "Mapterhorn at Aalborg Airport: z17 200, 2.4..3.1 m. Danish 0.4 m, CC BY 4.0.",
+     "heights_m": 0.4,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "partly sharp",
+     "needs_key": true,
+     "notes": "Confirmed. The keyless proxy is meant for map editing and I found no permission for other uses; the clean route is the user's own free Danish key. photo_m is an estimate."
+    },
+    {
+     "country": "Norway",
+     "photo": "Mainland: none without a login. The newer addresses services.norgeibilder.no/wms/ortofoto and tilecache.norgeibilder.no return 499 (token required), wms.geonorge.no/skwms1/wms.nib answers 'user cannot be authenticated', opencache.statkart.no does not connect. Svalbard is open: https://geodata.npolar.no/arcgis/rest/services/Basisdata/NP_Ortofoto_Svalbard_WMTS_3857/MapServer/tile/{z}/{y}/{x}, EPSG:3857, max z17. Ny-Aalesund z16: 200 image/jpeg 23149 B, sharp buildings.",
+     "photo_m": 10,
+     "heights": "https://hoydedata.no/arcgis/rest/services/DTM/ImageServer/exportImage (bboxSR=3857, imageSR=3857, format=tiff, pixelType=F32): Tromso Airport 200 float32 128x128, 6.07..6.91 m. Mapterhorn: Bergen z16, Tromso z15 best, Longyearbyen only z13 (20 m Svalbard model). CC BY 4.0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture, Microsoft",
+     "verdict": "satellite only",
+     "needs_key": true,
+     "notes": "Confirmed. Added: Mapterhorn's sharpest level varies by place in the north, so step down on 404. Svalbard on its own would be sharp."
+    },
+    {
+     "country": "Sweden",
+     "photo": "https://minkarta.lantmateriet.se/map/ortofoto WMS 1.3.0 EPSG:3857, layers Ortofoto_0.5,Ortofoto_0.4,Ortofoto_0.25,Ortofoto_0.16 in one request, keyless. Kiruna Airport area 200 image/jpeg 49919 B, Malmo Airport 200 36492 B, Ostersund Airport 200 25924 B, Kebnekaise mountains 200 30799 B; all real sharp photos in 0.9 to 1.5 s. Also open city service Gothenburg https://opengeodata.goteborg.se/services/ortofoto/wms/v1 layer orto: 200 58632 B, very sharp.",
+     "photo_m": 0.16,
+     "heights": "Mapterhorn at Kiruna: z15 200, 438.7..452.1 m (z16 404). Lantmateriet 1 m, CC0.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Changed from partly sharp. Coverage held at 5 places from Skane to the far north including Arlanda. Licence correction: the agency's own catalogue https://api.lantmateriet.se/stac-bild/v1/ marks its current orthophoto collections, 2026 included, CC-BY-4.0, not only the historical ones. Downloading those files needs a login (401). Remaining doubt: the keyless address is the back end of the agency's public map site and its terms were not found, so cache hard and go gently. The Stockholm city service rejected image/jpeg; not retried."
+    },
+    {
+     "country": "Finland",
+     "photo": "https://tiles.kartat.kapsi.fi/ortokuva layer ortokuva, WMS 1.1.1 SRS=EPSG:3857, keyless volunteer mirror. Oulu Airport: 200 image/jpeg 29637 B in 3.3 s, sharp buildings; Ivalo Airport: 200 16804 B, sharp apron. Capabilities: National Land Survey orthophotos updated 2024-09, access constraints none. The official service avoin-karttakuva.maanmittauslaitos.fi returned 401 (key needed).",
+     "photo_m": 0.5,
+     "heights": "https://paituli.csc.fi/geoserver/paituli/wcs coverage paituli__mml_dem_2m_2018, axes E,N (EPSG:3067): Oulu 200 float32, 11.93..13.98 m (big-endian TIFF). Mapterhorn: Oulu z15 200, 11.1..14.8 m; Ivalo only z14. 2 m, CC BY 4.0.",
+     "heights_m": 2,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. The height files are big-endian, so the reader must handle that. Ivalo's picture is very bright (snow or overexposed)."
+    },
+    {
+     "country": "Iceland",
+     "photo": "https://gis.natt.is/mapcache/web-mercator/wms layer grunnkort-loftmynd, WMS 1.1.1 SRS=EPSG:3857, image/png, keyless. Covers a block of EAST Iceland plus a small patch near the south-east. Egilsstadir Airport: 200 image/png 539676 B, sharp runway. Layer reykjanes_ortho covers the Reykjanes peninsula: Grindavik 200 633237 B sharp; Keflavik Airport 200 425988 B, sharp but the picture ends across the airport field; some cloud. Akureyri, Isafjordur and Hofn: 200 but empty (4655 B).",
+     "photo_m": 0.5,
+     "heights": "Mapterhorn at Akureyri and Egilsstadir: only z12, from the 10 m IslandsDEM, CC BY 4.0. Same data as one file: https://ftp.lmi.is/gisdata/raster/IslandsDEMv1.0_10x10m_isn2016_zmasl.tif, 2.7 GB, range reads work (206). Finer: ArcticDEM 2 m, see the Europe-wide list.",
+     "heights_m": 10,
+     "buildings": "OpenFreeMap, Overture, Microsoft. EUBUCCO does not list Iceland.",
+     "verdict": "partly sharp",
+     "needs_key": false,
+     "notes": "Changed from satellite only. The earlier entry was wrong on the location: the block is in the east, not the Westfjords, and it includes Egilsstadir Airport. The tile address given earlier is not standard XYZ (512 px tiles, own origin and scales; standard numbers give 404), so use the WMS. Licence not read; photo_m is an estimate."
+    },
+    {
+     "country": "Estonia",
+     "photo": "Tiles https://tiles.maaamet.ee/tm/tms/1.0.0/foto@GMC/{z}/{x}/{-y}.png (EPSG:3857, y counted from the south, max z18, returns jpeg), keyless. Tartu Airport z18: 200 image/jpeg 8492 B, sharp taxiway lines, no watermark. The WMS form was not re-probed.",
+     "photo_m": 0.3,
+     "heights": "https://teenus.maaamet.ee/ows/wcs-dtm coverage dtm-1, axes x,y, EPSG:3857 accepted: Tartu 200 float32, 65.24..66.45 m. Mapterhorn there z16 200, 63.6..68.0 m.",
+     "heights_m": 1,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. Licence: Estonian Land Board open data licence, terms not read."
+    },
+    {
+     "country": "Latvia",
+     "photo": "Live service geoserver.lvmgeo.lv still NOT reachable (timed out). Files work: https://s3.storage.pub.lvdc.gov.lv/lgia-opendata/ortofoto_rgb_v6/{sheet}/{sheet}-{nn}_{n}.tif, keyless, 0.25 m, 10000x10000 px, uncompressed RGB, tiled 512x512. Riga Airport is 4222/4222-25_4.tif and Liepaja Airport 3131/3131-45_1.tif: one 786432 B tile read from each by range requests, both sharp runways. Licence CC BY 4.0 per the agency's 2025 presentation (seen in web search).",
+     "photo_m": 0.25,
+     "heights": "Mapterhorn at Liepaja and Daugavpils: only z12, from the 20 m model. Finer source found: open lidar point clouds, list https://s3.storage.pub.lvdc.gov.lv/lgia-opendata/las/LGIA_OpenData_las_saites.txt (206) and files such as las/2434/2434-15-15.las (206, 78 MB each). They need offline gridding, so not for live streaming.",
+     "heights_m": 20,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Changed from partly sharp: about 10,780 sheets of 2.5 km add up to the whole country, and both airports are proven. Needs own code: the tif index sits at the END of each file (byte 314572808), no overviews, national grid EPSG:3059. Sheet name from E and N minus 6000000: digit 1 = N/100 km + 1, digit 2 = E/100 km - 2, digits 3 and 4 = quarter at 50 km then 25 km (1 SW, 2 SE, 3 NW, 4 NE), then row and column of the 5 km square counted from the south-west (1 to 5), then quarter at 2.5 km. Version 8 list still 403."
+    },
+    {
+     "country": "Lithuania",
+     "photo": "https://www.geoportal.lt/arcgis/rest/services/NZT/ORT10LT_Web_Mercator_102100/MapServer/export?bbox=...&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image, keyless, max 4096 px. Kaunas Airport 200 image/jpeg 32740 B, Vilnius centre 200 42801 B, sharp. NZT/ORT_recent: Palanga Airport 200 26105 B, sharp. NZT/ORT10LT_2024_2026 also answers. At Vilnius all three showed the same picture. Another keyless mirror: https://ort10lt.openmap.lt/g16/{z}/{x}/{y}.jpeg (2016, true XYZ tiles, max z18): Kaunas z17 200 8067 B.",
+     "photo_m": 0.25,
+     "heights": "Mapterhorn at Kaunas and Palanga: only z12 (30 m Copernicus). No open Lithuanian height service found; the photo server's folder lists none.",
+     "heights_m": 30,
+     "buildings": "OpenFreeMap, EUBUCCO, Overture",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "Confirmed. Prefer the Web_Mercator layer: only ORT_recent (and ORT2LT) carries the note to contact pagalba@geoportal.lt before using it in other information systems. No open licence is stated on any of them. photo_m is an estimate from the pictures."
+    },
+    {
+     "country": "Faroe Islands",
+     "photo": "Missing from the list. https://gis.us.fo/arcgis/rest/services/myndakort/myndakort_fotm/MapServer/export?bbox=...&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image, keyless, newest national photos (own grid EPSG:5316, server reprojects). Vagar Airport: 200 image/jpeg 51495 B, sharp runway; Torshavn: 200 69324 B, very sharp. Resolution 0.2 to 0.5 m by area. Web search describes a national open data licence allowing copying and changes; I could not read the terms page itself.",
+     "photo_m": 0.2,
+     "heights": "Mapterhorn at Vagar: z12 200, 32.5..499.5 m, from the Faroese 10 m terrain model (Open Government Data). Server also lists a 25 m surface model.",
+     "heights_m": 10,
+     "buildings": "OpenFreeMap (OSM), Overture; Faroe content not probed",
+     "verdict": "sharp",
+     "needs_key": false,
+     "notes": "New entry."
+    },
+    {
+     "country": "Isle of Man and Channel Islands",
+     "photo": "Not probed; no open service known to me.",
+     "photo_m": 10,
+     "heights": "Mapterhorn at Ronaldsway and Jersey airports: only z12 (30 m).",
+     "heights_m": 30,
+     "buildings": "OpenFreeMap, Overture; not probed there",
+     "verdict": "satellite only",
+     "needs_key": false,
+     "notes": "New entry, so these islands are not forgotten."
+    }
+   ],
+   "europe_wide": [
+    {
+     "name": "Mapterhorn terrain tiles",
+     "what": "Heights for all of Europe from one address. Terrarium encoding, webp, 512 px. Confirmed as the best single upgrade.",
+     "url": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+     "resolution_m": 1,
+     "licence": "Per source; list at https://download.mapterhorn.com/attribution.json (read: Germany dl-de or CC BY 4.0, UK OGL, Norway, Denmark, Finland and Iceland CC BY 4.0, Sweden and Luxembourg CC0)",
+     "probe": "47 new places, all answered without a key. z17: Glasgow, Charleroi, Baden-Baden, Aalborg. z16: the other German states, Flanders, Brussels, Luxembourg, Manchester, Swansea, Inverness, Bergen, Tartu. z15: Tromso, Kiruna, Oulu. z14: Ivalo. z13: Svalbard. Only z12: Ireland, Northern Ireland, Skye, Iceland, Faroe, Latvia, Lithuania, Isle of Man, Jersey. Values agree with national samples at Cottbus, Berlin, Kassel, Oulu and Tartu. Took 1 to 6 s per tile, so prefetch. Usage limits not found."
+    },
+    {
+     "name": "ArcticDEM mosaic v4.1",
+     "what": "Missed earlier. 2 m heights over Iceland and the far north, as cloud files readable by byte ranges. It is a surface model (includes buildings and trees) from satellite stereo; heights are above the ellipsoid, so they need a geoid correction before use. Grid EPSG:3413.",
+     "url": "https://pgc-opendata-dems.s3.us-west-2.amazonaws.com/arcticdem/mosaics/v4.1/2m/{row}_{col}/{row}_{col}_{i}_{j}_2m_v4.1_dem.tif",
+     "resolution_m": 2,
+     "licence": "Open with attribution (from memory, not checked)",
+     "probe": "Tile 16_53, worked out to be over Iceland: 4 files of about 1 GB listed, 256 B range read 206. No height values decoded and coverage at airports not checked."
+    },
+    {
+     "name": "EEA Copernicus very high resolution photo mosaics",
+     "what": "Europe-wide satellite photos of about 2 to 2.5 m that would fill the UK, Ireland, Iceland and Norway gaps. Blocked from here.",
+     "url": "https://image.discomap.eea.europa.eu/arcgis/rest/services/GioLand",
+     "resolution_m": 2.5,
+     "licence": "Viewing service; terms not read",
+     "probe": "403 Forbidden from the gateway on all 4 addresses tried, including the service list. Service names are from memory. Do not build on it unless it opens up."
+    },
+    {
+     "name": "OpenFreeMap vector tiles",
+     "what": "Easiest live buildings source: OSM vector tiles with a render_height field. Many heights are defaults.",
+     "url": "https://tiles.openfreemap.org/planet",
+     "licence": "OSM data, ODbL",
+     "probe": "Not re-probed; earlier result 200"
+    },
+    {
+     "name": "Overture Maps buildings",
+     "what": "Merged footprints with height where known; also a tile archive read by byte ranges.",
+     "url": "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles",
+     "licence": "ODbL",
+     "probe": "Not re-probed; earlier result 206"
+    },
+    {
+     "name": "EUBUCCO v0.2",
+     "what": "322+ million buildings in EU27, Norway, Switzerland and UK, all with a height (about 43% measured, 57% estimated). For baking per region, not live streaming. Not Iceland.",
+     "url": "https://eubucco.com/data/",
+     "licence": "v0.2 licence not read",
+     "probe": "Not re-probed"
+    },
+    {
+     "name": "Microsoft Global ML Building Footprints",
+     "what": "Footprints from satellite photos, some with height. Gap filler for Iceland, Ireland and Norway.",
+     "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv",
+     "licence": "ODbL (from memory, not checked)",
+     "probe": "Not re-probed"
+    },
+    {
+     "name": "GHSL building height (GHS-BUILT-H R2023A)",
+     "what": "Coarse average building height grid, last resort only.",
+     "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_H_GLOBE_R2023A/",
+     "resolution_m": 100,
+     "licence": "Open with attribution (from memory, not checked)",
+     "probe": "Not re-probed; earlier only a redirect was seen"
+    },
+    {
+     "name": "Geofabrik OSM extracts",
+     "what": "Best bulk source for airports: runways, taxiways, stands, terminals. Download per country once and filter for aeroway.",
+     "url": "https://download.geofabrik.de/europe/{country}-latest.osm.pbf",
+     "licence": "ODbL",
+     "probe": "Not re-probed; earlier header checks 200"
+    },
+    {
+     "name": "Overpass API",
+     "what": "Live OSM queries, fine for one airport at a time, not bulk.",
+     "url": "https://overpass-api.de/api/interpreter",
+     "licence": "ODbL",
+     "probe": "Not re-probed"
+    },
+    {
+     "name": "Hosts this laptop cannot reach",
+     "what": "Confirmed again: NRW, Hamburg, Bremen, Schleswig-Holstein, Saxony-Anhalt, Luxembourg tile hosts and Latvia lvmgeo all time out at the connection. Irish gsi.geodata.gov.ie refuses, Welsh datamap sends nothing. Cause not established. Mark a failed host as down for a while and fall back quickly.",
+     "probe": "One more try each, 16 s limit"
+    },
+    {
+     "name": "Blank tiles with status 200",
+     "what": "Rule for the app: many services answer 200 with an empty picture outside their area. White: Lower Saxony, Saxony, Rhineland-Palatinate, Ruhr, Wallonia. Transparent or black: Iceland, Northern Ireland coast, Surrey. Check for a single flat colour and use the fallback, and use state borders to pick the service.",
+     "probe": "Seen directly on each of those services"
+    },
+    {
+     "name": "Sources deliberately not used",
+     "what": "Layers in the OSM editor index that carry other people's keys (Norway webatlas) and proxies to licensed photos. Not open, should not go into the app.",
+     "url": "https://osmlab.github.io/editor-layer-index/imagery.geojson",
+     "probe": "Index read from the earlier copy; none of the keyed services were called"
+    }
+   ]
+  }
+ }
+}

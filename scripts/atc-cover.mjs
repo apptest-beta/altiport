@@ -1,0 +1,9 @@
+// How many of the sentences in the game can be said aloud with the voices in assets/voices, with the same choice of folder as `transmission` in voice.rs: the own one first, then another as a whole, never mixed.
+//   node scripts/atc-cover.mjs            per role and sentence, in percent, over 200 drawn numbers and callsigns
+import fs from 'node:fs'; import path from 'node:path'; import { root } from './voices-tools.mjs'; import { LINES, fill, cover } from './atc-sentences.mjs'; import { SAME } from './atc-voices.mjs';
+const V = path.join(root, 'assets/voices'), have = n => new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(V, n, 'index.json'), 'utf8')))), there = n => fs.existsSync(path.join(V, n, 'index.json')), N = 200;
+const pilots = Array.from({ length: 12 }, (_, i) => `pilot-${i + 1}`).filter(there), desks = ['tower', 'ground', 'approach', 'controller-1', 'controller-2', 'controller-3'].filter(there), bank = Object.fromEntries([...pilots, ...desks].map(n => [n, have(n)]));
+for (const role of ['ground', 'tower', 'approach', 'pilot']) {
+  const homes = role === 'pilot' ? pilots : [role], others = role === 'pilot' ? pilots : desks; let own = 0, any = 0; const rows = LINES[role].map(l => { let a = 0, b = 0; const by = {}; for (let k = 0; k < N; k++) { const text = fill(l, 100 + k), home = homes[k % homes.length]; if (cover(bank[home], text, SAME)) { a++; b++; continue } const o = others.find(x => cover(bank[x], text, SAME)); if (o) { b++; by[o] = (by[o] ?? 0) + 1 } } own += a; any += b; return `| \`${l}\` | ${Math.round(100 * a / N)} | ${Math.round(100 * b / N)} | ${Object.entries(by).sort((x, y) => y[1] - x[1]).map(x => x[0]).slice(0, 3).join(', ')} |` });
+  console.log(`\n### ${role}: ${Math.round(100 * own / N / rows.length)} % with its own voice, ${Math.round(100 * any / N / rows.length)} % with help\n\n| Sentence | own voice % | with help % | helped by |\n|---|---|---|---|\n${rows.join('\n')}`);
+}

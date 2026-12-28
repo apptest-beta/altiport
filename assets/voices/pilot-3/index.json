@@ -1,0 +1,522 @@
+{
+ "three": [
+  "three.wav",
+  "three-2.wav",
+  "three-3.wav",
+  "three-4.wav"
+ ],
+ "three .": [
+  "three-end.wav",
+  "three-end-2.wav",
+  "three-end-3.wav",
+  "three-end-4.wav"
+ ],
+ "three four": [
+  "three-four.wav"
+ ],
+ "four": [
+  "four.wav",
+  "four-2.wav",
+  "four-3.wav",
+  "four-4.wav"
+ ],
+ "four .": [
+  "four-end.wav",
+  "four-end-2.wav",
+  "four-end-3.wav"
+ ],
+ "four zero": [
+  "four-zero.wav"
+ ],
+ "four zero .": [
+  "four-zero-end.wav"
+ ],
+ "zero": [
+  "zero.wav",
+  "zero-2.wav",
+  "zero-3.wav",
+  "zero-4.wav"
+ ],
+ "zero .": [
+  "zero-end.wav",
+  "zero-end-2.wav",
+  "zero-end-3.wav",
+  "zero-end-4.wav"
+ ],
+ "six": [
+  "six.wav"
+ ],
+ "six .": [
+  "six-end.wav"
+ ],
+ "point": [
+  "point.wav"
+ ],
+ "for": [
+  "for.wav",
+  "for-2.wav"
+ ],
+ "two": [
+  "two.wav",
+  "two-2.wav",
+  "two-3.wav",
+  "two-4.wav"
+ ],
+ "two .": [
+  "two-end.wav",
+  "two-end-2.wav",
+  "two-end-3.wav",
+  "two-end-4.wav"
+ ],
+ "two zero": [
+  "two-zero.wav"
+ ],
+ "zero three": [
+  "zero-three.wav"
+ ],
+ "good": [
+  "good.wav",
+  "good-2.wav"
+ ],
+ "good .": [
+  "good-end.wav"
+ ],
+ "one": [
+  "one.wav",
+  "one-2.wav",
+  "one-3.wav",
+  "one-4.wav"
+ ],
+ "one .": [
+  "one-end.wav",
+  "one-end-2.wav",
+  "one-end-3.wav",
+  "one-end-4.wav"
+ ],
+ "one two": [
+  "one-two.wav"
+ ],
+ "two one": [
+  "two-one.wav"
+ ],
+ "one zero": [
+  "one-zero.wav"
+ ],
+ "one zero .": [
+  "one-zero-end.wav"
+ ],
+ "seven": [
+  "seven.wav",
+  "seven-2.wav",
+  "seven-3.wav",
+  "seven-4.wav"
+ ],
+ "seven .": [
+  "seven-end.wav",
+  "seven-end-2.wav",
+  "seven-end-3.wav"
+ ],
+ "seven five": [
+  "seven-five.wav"
+ ],
+ "five": [
+  "five.wav",
+  "five-2.wav",
+  "five-3.wav",
+  "five-4.wav"
+ ],
+ "five .": [
+  "five-end.wav",
+  "five-end-2.wav"
+ ],
+ "to": [
+  "to.wav",
+  "to-2.wav"
+ ],
+ "to .": [
+  "to-end.wav"
+ ],
+ "one seven": [
+  "one-seven.wav"
+ ],
+ "one three": [
+  "one-three.wav"
+ ],
+ "one three .": [
+  "one-three-end.wav"
+ ],
+ "three two": [
+  "three-two.wav"
+ ],
+ "one five": [
+  "one-five.wav"
+ ],
+ "two five": [
+  "two-five.wav"
+ ],
+ "two five .": [
+  "two-five-end.wav"
+ ],
+ "three one": [
+  "three-one.wav"
+ ],
+ "three one .": [
+  "three-one-end.wav"
+ ],
+ "hello": [
+  "hello.wav",
+  "hello-2.wav"
+ ],
+ "eight": [
+  "eight.wav",
+  "eight-2.wav",
+  "eight-3.wav",
+  "eight-4.wav"
+ ],
+ "eight .": [
+  "eight-end.wav",
+  "eight-end-2.wav",
+  "eight-end-3.wav",
+  "eight-end-4.wav"
+ ],
+ "two four": [
+  "two-four.wav"
+ ],
+ "two four .": [
+  "two-four-end.wav"
+ ],
+ "seven zero": [
+  "seven-zero.wav"
+ ],
+ "and": [
+  "and.wav",
+  "and-2.wav"
+ ],
+ "and .": [
+  "and-end.wav"
+ ],
+ "one one": [
+  "one-one.wav"
+ ],
+ "one eight": [
+  "one-eight.wav"
+ ],
+ "one eight .": [
+  "one-eight-end.wav"
+ ],
+ "eight one": [
+  "eight-one.wav"
+ ],
+ "austrian": [
+  "austrian.wav"
+ ],
+ "left": [
+  "left.wav",
+  "left-2.wav"
+ ],
+ "zero six .": [
+  "zero-six-end.wav"
+ ],
+ "zero one": [
+  "zero-one.wav"
+ ],
+ "five one": [
+  "five-one.wav"
+ ],
+ "five one .": [
+  "five-one-end.wav"
+ ],
+ "five zero": [
+  "five-zero.wav"
+ ],
+ "five zero .": [
+  "five-zero-end.wav"
+ ],
+ "nine": [
+  "nine.wav",
+  "nine-2.wav",
+  "nine-3.wav",
+  "nine-4.wav"
+ ],
+ "nine .": [
+  "nine-end.wav",
+  "nine-end-2.wav"
+ ],
+ "day": [
+  "day.wav",
+  "day-2.wav"
+ ],
+ "day .": [
+  "day-end.wav",
+  "day-end-2.wav"
+ ],
+ "seven eight": [
+  "seven-eight.wav"
+ ],
+ "eight two": [
+  "eight-two.wav"
+ ],
+ "eight two .": [
+  "eight-two-end.wav"
+ ],
+ "bye": [
+  "bye.wav",
+  "bye-2.wav"
+ ],
+ "bye .": [
+  "bye-end.wav",
+  "bye-end-2.wav"
+ ],
+ "right": [
+  "right.wav",
+  "right-2.wav"
+ ],
+ "cleared": [
+  "cleared.wav"
+ ],
+ "the": [
+  "the.wav"
+ ],
+ "zero two": [
+  "zero-two.wav"
+ ],
+ "zero two .": [
+  "zero-two-end.wav"
+ ],
+ "two three": [
+  "two-three.wav"
+ ],
+ "two three .": [
+  "two-three-end.wav"
+ ],
+ "one nine": [
+  "one-nine.wav"
+ ],
+ "one nine .": [
+  "one-nine-end.wav"
+ ],
+ "nine zero": [
+  "nine-zero.wav"
+ ],
+ "nine zero .": [
+  "nine-zero-end.wav"
+ ],
+ "two seven": [
+  "two-seven.wav"
+ ],
+ "two seven .": [
+  "two-seven-end.wav"
+ ],
+ "swiss": [
+  "swiss.wav",
+  "swiss-2.wav"
+ ],
+ "four nine": [
+  "four-nine.wav"
+ ],
+ "nine nine": [
+  "nine-nine.wav"
+ ],
+ "contact": [
+  "contact.wav"
+ ],
+ "three five": [
+  "three-five.wav"
+ ],
+ "five two": [
+  "five-two.wav"
+ ],
+ "continue": [
+  "continue.wav"
+ ],
+ "one six": [
+  "one-six.wav"
+ ],
+ "six zero": [
+  "six-zero.wav"
+ ],
+ "six zero .": [
+  "six-zero-end.wav"
+ ],
+ "three zero": [
+  "three-zero.wav"
+ ],
+ "three zero .": [
+  "three-zero-end.wav"
+ ],
+ "nine eight": [
+  "nine-eight.wav"
+ ],
+ "established": [
+  "established.wav",
+  "established-2.wav"
+ ],
+ "final": [
+  "final.wav",
+  "final-2.wav"
+ ],
+ "zero zero": [
+  "zero-zero.wav"
+ ],
+ "is": [
+  "is.wav",
+  "is-2.wav"
+ ],
+ "approach": [
+  "approach.wav",
+  "approach-2.wav"
+ ],
+ "approach .": [
+  "approach-end.wav"
+ ],
+ "runway": [
+  "runway.wav",
+  "runway-2.wav"
+ ],
+ "eight eight .": [
+  "eight-eight-end.wav"
+ ],
+ "goodbye": [
+  "goodbye.wav",
+  "goodbye-2.wav"
+ ],
+ "goodbye .": [
+  "goodbye-end.wav"
+ ],
+ "eight zero .": [
+  "eight-zero-end.wav"
+ ],
+ "departure": [
+  "departure.wav"
+ ],
+ "takeoff": [
+  "takeoff.wav",
+  "takeoff-2.wav"
+ ],
+ "speedbird": [
+  "speedbird.wav"
+ ],
+ "line": [
+  "line.wav",
+  "line-2.wav"
+ ],
+ "up": [
+  "up.wav",
+  "up-2.wav"
+ ],
+ "land": [
+  "land.wav",
+  "land-2.wav"
+ ],
+ "land .": [
+  "land-end.wav"
+ ],
+ "going": [
+  "going.wav"
+ ],
+ "around": [
+  "around.wav"
+ ],
+ "ready": [
+  "ready.wav"
+ ],
+ "short": [
+  "short.wav"
+ ],
+ "two six": [
+  "two-six.wav"
+ ],
+ "nine two .": [
+  "nine-two-end.wav"
+ ],
+ "eight nine": [
+  "eight-nine.wav"
+ ],
+ "one four": [
+  "one-four.wav"
+ ],
+ "three eight": [
+  "three-eight.wav"
+ ],
+ "nine one": [
+  "nine-one.wav"
+ ],
+ "seven one": [
+  "seven-one.wav"
+ ],
+ "lining": [
+  "lining.wav"
+ ],
+ "roger .": [
+  "roger-end.wav"
+ ],
+ "wait .": [
+  "wait-end.wav"
+ ],
+ "good day": [
+  "good-day.wav"
+ ],
+ "going around": [
+  "going-around.wav"
+ ],
+ "lining up": [
+  "lining-up.wav"
+ ],
+ "takeoff runway": [
+  "takeoff-runway.wav"
+ ],
+ "cleared for takeoff": [
+  "cleared-for-takeoff.wav"
+ ],
+ "and wait .": [
+  "and-wait-end.wav"
+ ],
+ "runway three one .": [
+  "runway-three-one-end.wav"
+ ],
+ "cleared to land runway": [
+  "cleared-to-land-runway.wav"
+ ],
+ "line up": [
+  "line-up.wav"
+ ],
+ "cleared for": [
+  "cleared-for.wav"
+ ],
+ "runway one three .": [
+  "runway-one-three-end.wav"
+ ],
+ "cleared to land": [
+  "cleared-to-land.wav"
+ ],
+ "ready for": [
+  "ready-for.wav"
+ ],
+ "zero six": [
+  "zero-six-end.wav"
+ ],
+ "eight eight": [
+  "eight-eight-end.wav"
+ ],
+ "eight zero": [
+  "eight-zero-end.wav"
+ ],
+ "nine two": [
+  "nine-two-end.wav"
+ ],
+ "roger": [
+  "roger-end.wav"
+ ],
+ "wait": [
+  "wait-end.wav"
+ ],
+ "and wait": [
+  "and-wait-end.wav"
+ ],
+ "runway three one": [
+  "runway-three-one-end.wav"
+ ],
+ "runway one three": [
+  "runway-one-three-end.wav"
+ ]
+}

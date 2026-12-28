@@ -1,0 +1,64 @@
+// What the makers of airfields share: outlines from OpenStreetMap, one outline round all pavement, and good stands for the player.
+const round = (v, n = 7) => +v.toFixed(n);
+export const plane = (lat, lon) => { const s = Math.sin(lat * Math.PI / 180), w = 1 - .00669437999014 * s * s, n = 6378137 * (1 - .00669437999014) / w ** 1.5 * Math.PI / 180, e = 6378137 / Math.sqrt(w) * Math.cos(lat * Math.PI / 180) * Math.PI / 180; return { to: (a, o) => [(o - lon) * e, (a - lat) * n], from: (x, y) => [lat + y / n, lon + x / e] } };
+export const apart = (a, b) => { const [x, y] = plane((a[0] + b[0]) / 2, a[1]).to(...b), [, z] = plane((a[0] + b[0]) / 2, a[1]).to(...a); return Math.hypot(x, y - z) };
+export const inside = (ring, [a, o]) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (ring[i][0] > a !== ring[j][0] > a && o < (ring[j][1] - ring[i][1]) * (a - ring[i][0]) / (ring[j][0] - ring[i][0]) + ring[i][1]) c = !c; return c };
+export const on = (pavement, p) => pavement.some(r => inside(r[0], p) && !r.slice(1).some(h => inside(h, p)));
+export const mid = e => { const g = e.geometry ?? e.members?.flatMap(m => m.geometry ?? []) ?? [e]; return [g.reduce((s, p) => s + p.lat, 0) / g.length, g.reduce((s, p) => s + p.lon, 0) / g.length] };
+/** Outlines first, holes after them. Pieces of an outline that the map keeps apart are joined. */
+export function rings(e) {
+  if (e.type === 'way') return e.geometry?.length > 3 ? [[e.geometry.map(p => [p.lat, p.lon])]] : []; const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const join = role => { const left = (e.members ?? []).filter(m => m.type === 'way' && m.geometry && (m.role || 'outer') === role).map(m => m.geometry.map(p => [p.lat, p.lon])), done = []; while (left.length) { let r = left.shift(); for (let k; !same(r[0], r.at(-1)) && (k = left.findIndex(q => same(q[0], r.at(-1)) || same(q.at(-1), r.at(-1)))) >= 0;) { const q = left.splice(k, 1)[0]; r = r.concat((same(q[0], r.at(-1)) ? q : q.reverse()).slice(1)) } if (same(r[0], r.at(-1)) && r.length > 3) done.push(r) } return done };
+  const holes = join('inner'); return join('outer').map(o => [o, ...holes.filter(h => inside(o, h[0]))]);
+}
+/** Between two piers the map has the aprons and the line of the taxiway, but not the concrete beside it: a taxiway with an apron on either side of it is paved all the way across. */
+function between(ways, g, stone, { x0, y0, W, H, C }, icao) {
+  const fill = new Uint8Array(W * H), cell = (x, y) => { const i = Math.round((x - x0) / C), j = Math.round((y - y0) / C); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i };
+  for (const { a, b } of ways) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .5) continue; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    for (let d = 0; d <= L; d += C / 2) { const p = [a[0] + u[0] * d, a[1] + u[1] * d], sides = [-1, 1].map(w => { const bare = []; for (let r = 0; r < 100; r += C / 2) { const k = cell(p[0] - u[1] * r * w, p[1] + u[0] * r * w); if (k < 0) return null; if (stone[k] && r > 4) return bare; if (g[k] <= 0) { bare.push(k); if (bare.length > 90) return null } } return null }); if (sides[0] && sides[1]) for (const k of sides.flat()) fill[k] = 1 } }
+  // Rays leave single cells out in bends; then the edge is rounded off.
+  let n = 0; const was = Uint8Array.from(g, (v, k) => v > 0 || fill[k] ? 1 : 0), out = []; for (let j = 3; j < H - 3; j++) for (let i = 3; i < W - 3; i++) { const o = j * W + i; if (g[o] > 0) continue; let near = false, m = 0; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const k = o + y * W + x; near ||= fill[k] === 1; m += was[k] } if (near) out.push([o, (m / 25 - .5) * 4 * C]) }
+  for (const [o, v] of out) { if (v > 0) n++; g[o] = Math.max(g[o], v) } if (n) console.log(`  ${icao}: ${Math.round(n * C * C / 1e4 * 10) / 10} ha paved between aprons`);
+}
+/** One outline round all aprons and widened taxiways, so that nothing lies twice: distance to the nearest edge on a grid of 2 m, and the line where it is nought. */
+export function pave(f, home, mine, runways) {
+  const C = 2, shapes = [], xy = p => home.to(p[0], p[1]);
+  for (const e of mine) { if (/grass|ground|dirt|unpaved/.test(e.tags.surface ?? '')) continue; if (e.tags.aeroway === 'apron') for (const r of rings(e)) shapes.push({ rings: r.map(q => q.map(xy)), apron: true }); else if (/^taxi(way|lane)$/.test(e.tags.aeroway) && e.geometry) { const g = e.geometry.map(p => xy([p.lat, p.lon])); for (let i = 0; i + 1 < g.length; i++) shapes.push({ a: g[i], b: g[i + 1], r: f.wide / 2 }) } }
+  for (const r of runways) { const [a, b] = r.ends.map(xy), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L * r.width / 2, (b[1] - a[1]) / L * r.width / 2]; shapes.push({ rings: [[[a[0] - u[1], a[1] + u[0]], [b[0] - u[1], b[1] + u[0]], [b[0] + u[1], b[1] - u[0]], [a[0] + u[1], a[1] - u[0]], [a[0] - u[1], a[1] + u[0]]]] }) }
+  const box = s => { const p = s.rings ? s.rings[0] : [s.a, s.b], m = (s.r ?? 0) + 2 * C; return [Math.min(...p.map(q => q[0])) - m, Math.min(...p.map(q => q[1])) - m, Math.max(...p.map(q => q[0])) + m, Math.max(...p.map(q => q[1])) + m] }, B = shapes.map(box);
+  const x0 = Math.min(...B.map(b => b[0])) - C, y0 = Math.min(...B.map(b => b[1])) - C, W = Math.ceil((Math.max(...B.map(b => b[2])) - x0) / C) + 2, H = Math.ceil((Math.max(...B.map(b => b[3])) - y0) / C) + 2, g = new Float32Array(W * H).fill(-2 * C), stone = new Uint8Array(W * H);
+  const seg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) };
+  shapes.forEach((s, k) => { const b = B[k], i0 = Math.floor((b[0] - x0) / C), i1 = Math.ceil((b[2] - x0) / C), j0 = Math.floor((b[1] - y0) / C), j1 = Math.ceil((b[3] - y0) / C);
+    if (!s.rings) { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) g[j * W + i] = Math.max(g[j * W + i], Math.min(2 * C, s.r - seg(x0 + i * C, y0 + j * C, s.a, s.b))); return }
+    // Inside or outside by rows, and the true distance only near an edge.
+    const w = i1 - i0 + 1, h = j1 - j0 + 1, near = new Float32Array(w * h).fill(2 * C), full = new Uint8Array(w * h);
+    for (const r of s.rings) for (let n = 0; n + 1 < r.length; n++) { const [a, c] = [r[n], r[n + 1]], lo = v => Math.max(0, Math.floor(v)), m = 2 * C; for (let j = lo((Math.min(a[1], c[1]) - m - y0) / C - j0); j < Math.min(h, (Math.max(a[1], c[1]) + m - y0) / C - j0 + 1); j++) { const y = y0 + (j + j0) * C; if (a[1] > y !== c[1] > y) { const x = a[0] + (c[0] - a[0]) * (y - a[1]) / (c[1] - a[1]); for (let i = Math.max(0, Math.ceil((x - x0) / C - i0)); i < w; i++) full[j * w + i] ^= 1 } for (let i = lo((Math.min(a[0], c[0]) - m - x0) / C - i0); i < Math.min(w, (Math.max(a[0], c[0]) + m - x0) / C - i0 + 1); i++) near[j * w + i] = Math.min(near[j * w + i], seg(x0 + (i + i0) * C, y, a, c)) } }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j + j0) * W + i + i0, d = near[j * w + i]; g[o] = Math.max(g[o], full[j * w + i] ? d : -d); if (s.apron && full[j * w + i]) stone[o] = 1 } });
+  between(shapes.filter(s => s.a), g, stone, { x0, y0, W, H, C }, f.icao);
+  for (let k = 0; k < g.length; k++) if (g[k] === 0) g[k] = 1e-3;
+  // Marching squares with the paved side on the left: outlines run one way round and holes the other.
+  const next = new Map(), at = new Map(), key = (i, j, v) => (j * W + i) * 2 + v, cut = (i, j, v) => { const k = key(i, j, v); if (!at.has(k)) { const a = g[j * W + i], b = v ? g[(j + 1) * W + i] : g[j * W + i + 1], t = a / (a - b); at.set(k, [x0 + (i + (v ? 0 : t)) * C, y0 + (j + (v ? t : 0)) * C]) } return k };
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) { const a = g[j * W + i] > 0, b = g[j * W + i + 1] > 0, c = g[(j + 1) * W + i + 1] > 0, d = g[(j + 1) * W + i] > 0, n = a + 2 * b + 4 * c + 8 * d; if (n === 0 || n === 15) continue; const S = () => cut(i, j, 0), E = () => cut(i + 1, j, 1), N = () => cut(i, j + 1, 0), O = () => cut(i, j, 1), go = (p, q) => next.set(p, q);
+    if (n === 1) go(S(), O()); else if (n === 2) go(E(), S()); else if (n === 3) go(E(), O()); else if (n === 4) go(N(), E()); else if (n === 5) { go(S(), O()); go(N(), E()) } else if (n === 6) go(N(), S()); else if (n === 7) go(N(), O()); else if (n === 8) go(O(), N()); else if (n === 9) go(S(), N()); else if (n === 10) { go(E(), S()); go(O(), N()) } else if (n === 11) go(E(), N()); else if (n === 12) go(O(), E()); else if (n === 13) go(S(), E()); else if (n === 14) go(O(), S()) }
+  const loops = []; while (next.size) { const [s] = next.keys(), l = []; let k = s; while (next.has(k)) { l.push(at.get(k)); const n = next.get(k); next.delete(k); k = n } loops.push(l) }
+  const area = l => l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0) / 2;
+  // Fewer points, nowhere more than 25 cm away.
+  const thin = p => { if (p.length < 3) return p; let far = 0, k = 0; const a = p[0], b = p.at(-1); for (let i = 1; i < p.length - 1; i++) { const d = seg(p[i][0], p[i][1], a, b); if (d > far) { far = d; k = i } } return far < .25 ? [a, b] : [...thin(p.slice(0, k + 1)).slice(0, -1), ...thin(p.slice(k))] };
+  const slim = l => { const h = l.length >> 1; return [...thin(l.slice(0, h + 1)).slice(0, -1), ...thin([...l.slice(h), l[0]]).slice(0, -1)] }, big = loops.filter(l => Math.abs(area(l)) > 150), out = big.filter(l => area(l) > 0).map(l => [l]);
+  if (!out.length) throw Error(`${f.icao}: no pavement`);
+  for (const h of big.filter(l => area(l) < 0)) out.filter(o => inside(o[0], h[0])).sort((a, b) => area(a[0]) - area(b[0]))[0]?.push(h);
+  return out.map(p => p.map(l => slim(l).map(q => home.from(...q).map(v => round(v)))));
+}
+/** Places where an aircraft can wait: at the end of a stand's line, on pavement, clear of the buildings, far apart, two thirds of them at the terminals. `f` has icao, back (nose wheel to middle, for small aircraft only) and seen (places known already). */
+export function choose(f, home, mine, houses, pavement) {
+  const xy = p => home.to(p[0], p[1]), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), spot = ([a, o, x, y, h]) => [...plane(a, o).from(x, y).map(v => round(v)), h];
+  const ways = mine.filter(e => /^taxi(way|lane)$/.test(e.tags.aeroway) && e.geometry).flatMap(e => e.geometry.map(p => xy([p.lat, p.lon]))), walls = houses.map(r => r[0].map(xy)), wall = q => { let d = 1e9; for (const r of walls) { if (dist(r[0], q) > 1500) continue; for (let i = 0; i + 1 < r.length; i++) { const [a, b] = [r[i], r[i + 1]], u = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1]) / (u[0] ** 2 + u[1] ** 2 || 1))); d = Math.min(d, Math.hypot(a[0] + u[0] * t - q[0], a[1] + u[1] * t - q[1])) } } return d };
+  // The nose wheel stops near the end of a stand's line; the end that a taxiway passes is where one comes from.
+  const back = f.back ?? 13.2, room = f.back ? 7 : 18, doors = mine.filter(e => e.tags.aeroway === 'gate' || e.tags.aeroway === 'jet_bridge').map(e => xy(mid(e))), far = p => Math.min(1e9, ...ways.map(w => dist(w, p)));
+  let stands = f.seen ? f.seen.slice(0, 6).map(spot) : mine.filter(e => e.tags.aeroway === 'parking_position' && e.geometry?.length > 1).flatMap(e => { const g = e.geometry.map(p => xy([p.lat, p.lon])); if (far(g.at(-1)) < far(g[0])) g.reverse(); const [p, q] = [g.at(-2), g.at(-1)], l = dist(p, q), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], long = g.slice(1).reduce((s, v, i) => s + dist(v, g[i]), 0), c = [q[0] - u[0] * back, q[1] - u[1] * back]; if (long < (f.back ? 8 : 25) || l < 3) return [];
+    return [Object.assign([...home.from(...c).map(v => round(v)), round((Math.atan2(u[0], u[1]) * 180 / Math.PI + 360) % 360, 1)], { ref: e.tags.ref ?? e.tags.name, c, u, door: Math.min(1e9, ...doors.map(d => dist(d, c))) })] })
+    .filter(s => [[0, 0], [0, back], [0, -room], [room, 0], [-room, 0]].every(([r, a]) => on(pavement, home.from(s.c[0] + s.u[0] * a + s.u[1] * r, s.c[1] + s.u[1] * a - s.u[0] * r))) && !walls.some(r => inside(r, s.c)) && wall(s.c) > room + 1);
+  // Two thirds of them at the terminals, each as far from the others as can be.
+  if (!f.seen) { const pick = [], want = f.back ? 6 : 10, least = f.back ? 25 : 70; for (const [set, n] of [[stands.filter(s => s.door < 75), f.back ? 0 : 7], [stands, want]]) while (pick.length < n) { const s = set.map(s => [Math.min(1e6 - (s.door < 1e8 ? s.door : 0), ...pick.map(p => dist(p.c, s.c))), s]).sort((a, b) => b[0] - a[0])[0]; if (!s || s[0] < least) break; pick.push(s[1]) } console.log(`${f.icao}: ${stands.length} good stands on the map, taken ${pick.map(s => s.ref).join(' ')}`); stands = pick.map(s => [s[0], s[1], s[2]]) }
+  return stands;
+}

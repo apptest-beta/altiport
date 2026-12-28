@@ -1,0 +1,12 @@
+[package]
+name = "sky"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+bevy = { workspace = true }
+common = { path = "../common" }
+geo = { path = "../geo" }
+bytemuck = { version = "1", features = ["derive"] }
+world = { path = "../world" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

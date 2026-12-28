@@ -1,0 +1,200 @@
+{
+ "zero": [
+  "zero.wav"
+ ],
+ "one": [
+  "one.wav"
+ ],
+ "two": [
+  "two.wav"
+ ],
+ "three": [
+  "three.wav"
+ ],
+ "four": [
+  "four.wav"
+ ],
+ "five": [
+  "five.wav"
+ ],
+ "six": [
+  "six.wav"
+ ],
+ "seven": [
+  "seven.wav"
+ ],
+ "eight": [
+  "eight.wav"
+ ],
+ "nine": [
+  "nine.wav"
+ ],
+ "alpha": [
+  "alpha.wav"
+ ],
+ "bravo": [
+  "bravo.wav"
+ ],
+ "charlie": [
+  "charlie.wav"
+ ],
+ "delta": [
+  "delta.wav"
+ ],
+ "echo": [
+  "echo.wav"
+ ],
+ "foxtrot": [
+  "foxtrot.wav"
+ ],
+ "golf": [
+  "golf.wav"
+ ],
+ "hotel": [
+  "hotel.wav"
+ ],
+ "india": [
+  "india.wav"
+ ],
+ "juliet": [
+  "juliet.wav"
+ ],
+ "kilo": [
+  "kilo.wav"
+ ],
+ "lima": [
+  "lima.wav"
+ ],
+ "mike": [
+  "mike.wav"
+ ],
+ "november": [
+  "november.wav"
+ ],
+ "oscar": [
+  "oscar.wav"
+ ],
+ "papa": [
+  "papa.wav"
+ ],
+ "quebec": [
+  "quebec.wav"
+ ],
+ "romeo": [
+  "romeo.wav"
+ ],
+ "sierra": [
+  "sierra.wav"
+ ],
+ "tango": [
+  "tango.wav"
+ ],
+ "uniform": [
+  "uniform.wav"
+ ],
+ "victor": [
+  "victor.wav"
+ ],
+ "whiskey": [
+  "whiskey.wav"
+ ],
+ "xray": [
+  "xray.wav"
+ ],
+ "yankee": [
+  "yankee.wav"
+ ],
+ "zulu": [
+  "zulu.wav"
+ ],
+ "hundred": [
+  "hundred.wav"
+ ],
+ "thousand": [
+  "thousand.wav"
+ ],
+ "minus": [
+  "minus.wav"
+ ],
+ "information": [
+  "information.wav"
+ ],
+ "runway": [
+  "runway.wav"
+ ],
+ "wind": [
+  "wind.wav"
+ ],
+ "degrees": [
+  "degrees.wav"
+ ],
+ "knots": [
+  "knots.wav"
+ ],
+ "gusting": [
+  "gusting.wav"
+ ],
+ "visibility": [
+  "visibility.wav"
+ ],
+ "kilometers": [
+  "kilometers.wav"
+ ],
+ "meters": [
+  "meters.wav"
+ ],
+ "rain": [
+  "rain.wav"
+ ],
+ "snow": [
+  "snow.wav"
+ ],
+ "thunderstorm": [
+  "thunderstorm.wav"
+ ],
+ "fog": [
+  "fog.wav"
+ ],
+ "clear": [
+  "clear.wav"
+ ],
+ "scattered": [
+  "scattered.wav"
+ ],
+ "feet": [
+  "feet.wav"
+ ],
+ "temperature": [
+  "temperature.wav"
+ ],
+ "dew point": [
+  "dew-point.wav"
+ ],
+ "qnh": [
+  "qnh.wav"
+ ],
+ "light": [
+  "light.wav"
+ ],
+ "partly cloudy": [
+  "partly-cloudy.wav"
+ ],
+ "few": [
+  "partly-cloudy.wav"
+ ],
+ "mostly cloudy": [
+  "mostly-cloudy.wav"
+ ],
+ "broken": [
+  "mostly-cloudy.wav"
+ ],
+ "cloudy": [
+  "cloudy.wav"
+ ],
+ "overcast": [
+  "cloudy.wav"
+ ],
+ "calm": [
+  "light.wav"
+ ]
+}

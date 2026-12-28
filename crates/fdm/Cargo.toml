@@ -1,0 +1,10 @@
+[package]
+name = "fdm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+jsbsim = { path = "../jsbsim" }
+roxmltree = "0.21"
+[build-dependencies]
+cc = "1"
