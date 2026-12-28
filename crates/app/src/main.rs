@@ -10,6 +10,7 @@
 mod film;
 mod flight;
 mod pace;
+mod sample;
 mod replay;
 mod tour;
 mod trial;
@@ -46,7 +47,7 @@ fn main() -> AppExit {
     let end = app.add_systems(Update, apply_settings.run_if(resource_changed::<Settings>)).add_systems(Last, keep_settings).run();
     end
 }
-fn present(s: &Settings) -> PresentMode { if s.vsync { PresentMode::AutoVsync } else { PresentMode::AutoNoVsync } }
+fn present(s: &Settings) -> PresentMode { match std::env::var("PRESENT").as_deref() { Ok("mailbox") => return PresentMode::Mailbox, Ok("fifo") => return PresentMode::Fifo, _ => {} } if s.vsync { PresentMode::AutoVsync } else { PresentMode::AutoNoVsync } }
 fn mode(s: &Settings) -> WindowMode { if s.fullscreen { WindowMode::BorderlessFullscreen(MonitorSelection::Current) } else { WindowMode::Windowed } }
 fn apply_settings(settings: Res<Settings>, mut window: Single<&mut Window, With<PrimaryWindow>>) {
     if window.present_mode != present(&settings) { window.present_mode = present(&settings) }

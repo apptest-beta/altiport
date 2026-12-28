@@ -168,7 +168,7 @@ impl<B: Backend> Player<B> {
         let through = |closed: f64| closed * (CLEAR / closed).powf(open);
         let (engine, around, cabin) = if s.eye.inside { (if self.own_inside { CLEAR } else { through(2600.0) }, through(6000.0), CLEAR) } else { let c = far_cutoff(distance); (c, c, c.min(1800.0)) };
         // Whoever speaks is heard above the engine.
-        if s.replay.on { self.talk.hush() } self.talk.step(dt, &mut self.mixer); let under = 1.0 - 0.55 * self.talk.dip * loud(s.settings.radio_volume).min(1.0);
+        if s.replay.on { self.talk.hush() } self.talk.step(dt, &mut self.mixer); let under = 1.0 - 0.75 * self.talk.dip * loud(s.settings.radio_volume).min(1.0);
         self.mixer.set(To::Aircraft(Source::Engine), under * loud(s.settings.engine_volume), engine);
         self.mixer.set(To::Aircraft(Source::Outside), under * loud(s.settings.outside_volume), around);
         self.mixer.set(To::Aircraft(Source::Cabin), if s.eye.inside { 1.0 } else { 0.15 }, cabin);

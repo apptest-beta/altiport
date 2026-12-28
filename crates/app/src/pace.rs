@@ -11,13 +11,14 @@ const SETTLE: f32 = 5.0; const MEASURE: f32 = 6.0;
 /// Seconds spent between the marks set through a frame, by the name of the mark that ends each stretch.
 #[derive(Resource, Clone)] struct Marks { last: std::time::Instant, spent: Vec<(&'static str, f64)> }
 impl Marks { fn mark(&mut self, name: &'static str) { let now = std::time::Instant::now(); let d = (now - self.last).as_secs_f64(); self.last = now; match self.spent.iter_mut().find(|s| s.0 == name) { Some(s) => s.1 += d, None => self.spent.push((name, d)) } } }
-fn mark(name: &'static str) -> impl FnMut(&mut World) { move |w: &mut World| w.resource_mut::<Marks>().mark(name) }
+fn mark(name: &'static str) -> impl FnMut(&mut World) { move |w: &mut World| { if crate::sample::on() && name.starts_with("draw") { crate::sample::here(name == "draw: handing it over") } w.resource_mut::<Marks>().mark(name) } }
 
 /// The renderer lives in a world of its own; its times are handed over here.
 static DRAWN: std::sync::Mutex<Vec<(&'static str, f64)>> = std::sync::Mutex::new(vec![]);
 
 pub fn settings(mut s: Settings) -> Settings {
-    s.vsync = false;
+    // As it is played. Without waiting for the screen, handing over a picture alone took 7 ms here while the graphics driver was recording the desktop; `PRESENT=mailbox` measures that way.
+    s.vsync = true;
     if let Some(q) = std::env::var("QUALITY").ok().and_then(|q| serde_json::from_str::<Quality>(&format!("\"{q}\"")).ok()) { s.terrain = q; s.trees = q; s.clouds = q; s.shadows = q }
     if let Some(q) = std::env::var("MIRRORS").ok().and_then(|q| serde_json::from_str::<Quality>(&format!("\"{q}\"")).ok()) { s.mirrors = q } if std::env::var("TRAFFIC").is_ok_and(|t| t == "off") { s.traffic = false }
     if let Some(k) = std::env::var("SCALE").ok().and_then(|k| k.parse().ok()) { s.render_scale = k }
@@ -38,7 +39,7 @@ pub fn add(app: &mut App) {
         ("lyon runway", Start::Runway { airport: "LFLL".into(), runway: "35L".into() }, ViewKind::Cockpit),
         ("lyon above", Start::Air { lat: 45.7100, lon: 5.0860, alt_ft: 1_700.0, heading: 345.0, kt: 95.0 }, ViewKind::Chase),
     ] }.into_iter().filter(|p| p.0.contains(&only)).collect();
-    time_renderer(app);
+    crate::sample::start(); time_renderer(app);
     app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin).insert_resource(Pace { places, at: 0, asked: false, flying: 0.0, frames: vec![] }).add_systems(Update, measure.after(Frame::Interface).before(Ends))
         .insert_resource(Marks { last: std::time::Instant::now(), spent: vec![] }).add_systems(First, mark("drawing and waiting")).add_systems(PreUpdate, mark("first"))
         .add_systems(Update, (mark("pre-update").before(Frame::Input), mark("input").after(Frame::Input).before(Frame::Fly), mark("flight").after(Frame::Fly).before(Frame::Camera), mark("camera").after(Frame::Camera).before(Frame::Place),
@@ -62,11 +63,11 @@ fn measure(mut p: ResMut<Pace>, time: Res<Time<Real>>, stage: Res<State<Stage>>,
     if !p.asked { if time.elapsed_secs() > 3.0 { setup.start = start; next.set(Stage::Loading); p.asked = true } return }
     if *stage.get() != Stage::Flying { return }
     if p.flying == 0.0 { cameras.view = view }
-    p.flying += time.delta_secs(); if p.flying < SETTLE { marks.spent.clear(); DRAWN.lock().unwrap().clear(); return }
+    p.flying += time.delta_secs(); if p.flying < SETTLE { marks.spent.clear(); DRAWN.lock().unwrap().clear(); crate::sample::forget(); return }
     p.frames.push(time.delta_secs() * 1000.0); if p.flying < SETTLE + MEASURE { return }
     let mut f = std::mem::take(&mut p.frames); f.sort_by(f32::total_cmp); let n = f.len(); let mean = f.iter().sum::<f32>() / n as f32; let slow = &f[n - (n / 100).max(1)..];
     println!("PACE {name}: {:.0} frames a second, slowest hundredth {:.0}, worst frame {:.0} ms, {} x {}", 1000.0 / mean, 1000.0 * slow.len() as f32 / slow.iter().sum::<f32>(), f[n - 1], window.physical_width(), window.physical_height());
-    let mut spent = marks.spent.clone(); spent.extend(DRAWN.lock().unwrap().iter().copied()); spent.sort_by(|a, b| b.1.total_cmp(&a.1)); for (what, s) in &spent { println!("PACE   {:6.2} ms  {what}", s * 1000.0 / n as f64) }
+    crate::sample::here(false); crate::sample::tell(); let mut spent = marks.spent.clone(); spent.extend(DRAWN.lock().unwrap().iter().copied()); spent.sort_by(|a, b| b.1.total_cmp(&a.1)); for (what, s) in &spent { println!("PACE   {:6.2} ms  {what}", s * 1000.0 / n as f64) }
     println!("PACE   {} meshes, {} in view, {} entities with a place", things.iter().filter(|t| t.0).count(), things.iter().filter(|t| t.0 && t.1.get()).count(), things.iter().count());
     let mut parts: Vec<_> = store.iter().filter(|d| d.path().as_str().starts_with("render/") && d.path().as_str().ends_with("elapsed_gpu")).filter_map(|d| Some((d.average()?, d.path().as_str()))).collect(); parts.sort_by(|a, b| b.0.total_cmp(&a.0));
     for (ms, path) in parts.iter().take(12) { println!("PACE   {ms:6.2} ms  {path}") }

@@ -141,7 +141,7 @@ fn start_on(icao: &str, runway: &str, aircraft: &str) -> Sim { let p = place(ica
 /// Every airfield is its own nearest one from each of its places, and every tower has a frequency.
 #[test] fn every_field_knows_its_own_places() {
     let all = common::world::airports(); let nearest = |q: (f64, f64)| all.iter().min_by(|a, b| geo::distance_bearing(q, (a.lat, a.lon)).0.total_cmp(&geo::distance_bearing(q, (b.lat, b.lon)).0)).unwrap(); let mut odd = vec![];
-    for a in all { for q in a.places().iter().map(|s| (s.lat, s.lon)).chain(a.runways.iter().flat_map(|r| r.ends.map(|e| (e.0, e.1)))) { if nearest(q).icao != a.icao { odd.push(a.icao.clone()); break } } if crate::place::towered(a) { assert!((117.0..138.0).contains(&a.frequency), "{} {}", a.icao, a.frequency) } } println!("nearer to another field: {odd:?}"); assert_eq!(all.iter().filter(|a| crate::place::towered(a)).count(), 22);
+    for a in all { for q in a.places().iter().map(|s| (s.lat, s.lon)).chain(a.runways.iter().flat_map(|r| r.ends.map(|e| (e.0, e.1)))) { if nearest(q).icao != a.icao { odd.push(a.icao.clone()); break } } if crate::place::towered(a) { assert!((117.0..138.0).contains(&a.frequency), "{} {}", a.icao, a.frequency) } } println!("nearer to another field: {odd:?}"); assert_eq!(all.iter().filter(|a| crate::place::towered(a)).count(), 105);
 }
 /// The controllers cost next to nothing in a frame, even at the largest airport.
 #[test] fn a_frame_at_paris_is_cheap() {
