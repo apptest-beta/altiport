@@ -31,7 +31,7 @@ impl Shine {
 }
 pub(crate) struct LampRig { pub joint: usize, pub local: Affine3A, pub dim: Expr }
 /// Without an effect the bulb is on whenever it shows.
-pub(crate) struct GlowRig { pub joint: usize, pub local: Affine3A, pub effect: Option<Rc<Effect>> }
+pub(crate) struct GlowRig { pub joint: usize, pub local: Affine3A, pub effect: Option<Rc<Effect>>, pub dim: Expr }
 
 #[derive(Default)]
 pub(crate) struct Rig {
@@ -125,7 +125,7 @@ impl Model {
         for (glow, r) in self.glows.iter_mut().zip(&rig.glows) {
             let w = &rig.joints[r.joint].world;
             glow.place = w.place * r.local;
-            let Some(light) = r.effect.as_ref().and_then(|e| e.light.as_ref()) else { glow.level = w.visible as u32 as f32; continue };
+            let Some(light) = r.effect.as_ref().and_then(|e| e.light.as_ref()) else { glow.level = if w.visible { r.dim.get().clamp(0.0, 1.0) as f32 } else { 0.0 }; continue };
             // A flash lasts about a twentieth of a second; double flashes follow a fifth of a second apart.
             let lit = light.strobe.is_none_or(|(period, phase, count)| {
                 let t = (rig.clock as f32 + phase).rem_euclid(period.max(0.1));

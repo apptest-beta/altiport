@@ -31,7 +31,7 @@ impl Screens {
 
 fn levels(px: &[u8], (mut w, mut h): (u32, u32), clear: bool) -> Vec<Vec<u8>> {
     // Glass is black where nothing is drawn.
-    let mut all = vec![px.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2], if clear { p[0].max(p[1]).max(p[2]) } else { 255 }]).collect::<Vec<u8>>()];
+    let mut all = vec![px.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2], if clear { p[0].max(p[1]).max(p[2]).saturating_mul(2) } else { 255 }]).collect::<Vec<u8>>()];
     while w.max(h) > 1 { all.push(halved(all.last().unwrap(), w, h, Kind::Colour)); (w, h) = ((w / 2).max(1), (h / 2).max(1)) }
     all
 }
@@ -87,6 +87,6 @@ fn send(inbox: Res<Inbox>, images: Res<RenderAssets<GpuImage>>, queue: Res<Rende
 mod tests {
     use super::*;
     #[test] fn copies_get_smaller_down_to_one_dot() {
-        let l = levels(&[10, 20, 30, 0].repeat(8 * 4), (8, 4), false); let through = levels(&[0, 200, 30, 255, 0, 0, 0, 255], (2, 1), true); assert_eq!((through[0][3], through[0][7]), (200, 0), "one looks through a head-up display between its lines"); assert_eq!(l.iter().map(|l| l.len() / 4).collect::<Vec<_>>(), [32, 8, 2, 1]); assert_eq!(l[0][..4], [10, 20, 30, 255]);
+        let l = levels(&[10, 20, 30, 0].repeat(8 * 4), (8, 4), false); let through = levels(&[0, 200, 30, 255, 0, 0, 0, 255], (2, 1), true); assert_eq!((through[0][3], through[0][7]), (255, 0), "one looks through a head-up display between its lines"); assert_eq!(l.iter().map(|l| l.len() / 4).collect::<Vec<_>>(), [32, 8, 2, 1]); assert_eq!(l[0][..4], [10, 20, 30, 255]);
     }
 }

@@ -375,7 +375,7 @@ impl Aircraft {
     fn start_up(&mut self, at: &Placement) {
         if let Some((module, src)) = switches::start_script(&self.set) { if let Err(e) = self.vm.eval(module, src) { self.note(format!("start: {e}")) } } else { self.checklist() }
         self.fg.parking.set_bool(true);
-        if switches::jet(&self.set) { self.light() }
+        if switches::jet(&self.set) { self.light(); for act in [Act::Beacon, Act::Navigation, Act::Strobe, Act::Landing, Act::Taxi] { for n in self.nodes(&act) { assign(&n, 1.0) } } }
         if !at.on_ground { self.idle(switches::wake(&self.set)); return }
         // An airliner's own procedure first runs the small engine in the tail, which then starts the big ones.
         let busy = self.props.find("/systems/acconfig/autoconfig-running").filter(|_| switches::airliner(&self.set));
@@ -570,6 +570,8 @@ impl Aircraft {
         let seen = [0, 1, 2].map(|i| w.windows[i].get()); let ((was, lit), on) = (w.shown, [w.lamp(0), w.lamp(1)]);
         if seen[0] != was[0] { w.wire.heading = (seen[0] + VARIATION).rem_euclid(360.0) } if seen[1] != was[1] && seen[1] > 0.0 { w.wire.height = seen[1]; if w.wire.ap && matches!(w.wire.up, wire::Up::Level(_) | wire::Up::Change) && !n.ground { w.wire.go(&n) } } if seen[2] != was[2] && seen[2] > 60.0 { w.wire.speed = seen[2] }
         if on[0] != lit[0] { if on[0] { w.wire.engage(&n); } else { w.wire.release() } } if on[1] != lit[1] { w.wire.athr = on[1] && !n.ground }
+        // Its scripts jam the wheels for good when they are out above 270 knots, which every start in the air would do. No other aircraft here does that.
+        if self.set.starts_with("787-") { for i in 0..3 { self.props.set(&format!("/controls/gear-failures/gear[{i}]/stuck-pos"), 99.0) } }
         // The Dreamliner's recordings are as loud at idle as at full power; they follow the engines instead, and its cabin is a quiet one.
         if self.set.starts_with("787-") { let power = self.engines.iter().map(|e| e.out[15].get()).fold(0.0, f64::max); let p = ((power - 20.0) / 80.0).clamp(0.0, 1.0); self.props.set("/sim/sound/volume", if self.fg.inside.bool() { 0.14 + 0.4 * p } else { 0.7 + 1.3 * p }) }
         let before = w.wire.ap; w.out = w.wire.update(&n); if !w.wire.route.is_empty() { let at = (w.wire.leg + 1).min(w.wire.route.len()) as f64; self.props.set("/autopilot/route-manager/current-wp", at); self.props.set("/flight-management/flightplan/currentWpt", at); if let Some(p) = w.wire.route.get(w.wire.leg) { let (far, way) = geo::distance_bearing((n.lat, n.lon), (p.1, p.2)); self.props.set("/instrumentation/gps/wp/leg-distance-nm", far / 1852.0); self.props.set("/instrumentation/gps/wp/leg-mag-course-deg", way) } } if before && !w.wire.ap && !n.ground { self.vm.popups.borrow_mut().push("Autopilot off".into()) }

@@ -1,9 +1,10 @@
 //! The big jets: each starts its engines, takes off, holds itself, follows a plan and lands by itself.
+#[path = "kit/watch.rs"] mod watch;
 use fgsys::Aircraft;
 use sim::{Air, Autopilot, Clock, Command, Pilot, Placement};
 struct Flat; impl fdm::Ground for Flat { fn sample(&self, _: f64, _: f64) -> (f64, [f64; 3]) { (430.0, [0.0, 0.0, 1.0]) } }
 /// The flight model keeps things that several flights at once would share.
-static ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(()); fn alone() -> std::sync::MutexGuard<'static, ()> { ALONE.lock().unwrap_or_else(|e| e.into_inner()) }
+static ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(()); fn alone() -> std::sync::MutexGuard<'static, ()> { watch::watch(); ALONE.lock().unwrap_or_else(|e| e.into_inner()) }
 fn new(id: &str, up: f64, kt: f64, running: bool) -> Aircraft {
     let m = sim::aircraft(id); assert_eq!(m.id, id); let mut a = Aircraft::load(&sim::root().join(m.dir), m.set, &sim::fgdata(), Box::new(Flat)).unwrap();
     a.place(&Placement { lat: 46.238, lon: 6.109, alt_m: 430.0 + up, heading: 44.0, airspeed_kt: kt, on_ground: up == 0.0, engines_running: running, fuel: 0.4 }).unwrap(); a
@@ -30,6 +31,12 @@ fn stopped(id: &str) {
     println!("{id}: in 8 s {:.0} kt slower rolling, {:.0} in reverse", slowed[0], slowed[1]); assert!(slowed[1] > slowed[0] + 6.0);
 }
 #[test] fn the_787_reverses() { stopped("b789") } #[test] fn the_a350_reverses() { stopped("a359") } #[test] fn the_a380_reverses() { stopped("a388") }
+#[test] fn wheels_are_up_in_the_air_and_down_on_approach() {
+    let _alone = alone(); for id in ["b789", "b78x", "a359", "a388"] { for (kt, out) in [(270.0, 0.0), (160.0, 1.0)] {
+        let mut a = new(id, 6_000.0, kt, true); hold(&mut a, Pilot::default(), 20.0);
+        for i in 0..3 { let at = a.props.get(&format!("/gear/gear[{i}]/position-norm")); assert!((at - out).abs() < 0.02, "{id} at {kt} kt: wheel {i} is {at} out") }
+    } }
+}
 #[test] fn the_787_starts_cold() { cold("b789", 2) } #[test] fn the_a350_starts_cold() { cold("a359", 2) } #[test] fn the_a380_starts_cold() { cold("a388", 4) }
 #[test] fn the_787_9_takes_off() { up("b789") } #[test] fn the_787_10_takes_off() { up("b78x") } #[test] fn the_a350_takes_off() { up("a359") } #[test] fn the_a380_takes_off() { up("a388") }
 #[test] fn the_787_follows_a_plan() { planned("b789") } #[test] fn the_a350_follows_a_plan() { planned("a359") } #[test] fn the_a380_follows_a_plan() { planned("a388") }

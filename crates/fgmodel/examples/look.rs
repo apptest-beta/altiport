@@ -15,7 +15,10 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect(); let mut p = kit::Plane::load(&a[0], true); p.pilot = sim::Pilot { inside: true, ..Default::default() }; p.run(3.0); let f = p.a.flight().clone(); println!("{}: ground is {:.2} m below", a[0], f.agl_ft * 0.3048);
     for v in p.a.views() { println!("  {} {:.2} {:.0} {:.0}", v.name, v.eye, v.heading, v.pitch) }
     // With "list" instead of a folder: every visible part, where it is and how big.
-    if a[1] == "list" { for (part, now) in p.m.parts.iter().zip(&p.m.now) { let mesh = &p.m.meshes[part.mesh]; if !now.visible || part.text.is_some() || mesh.lines || mesh.positions.is_empty() { continue } let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN); for v in &mesh.positions { let v = now.place.transform_point3(Vec3::from(*v)); lo = lo.min(v); hi = hi.max(v) } println!("PART {} at {:.1} size {:.1}", part.name, (lo + hi) / 2.0, hi - lo) } return }
+    if a.get(2).is_some_and(|x| x == "lights") { use sim::Light::*; for l in [Beacon, Strobe, Navigation, Landing, Taxi] { p.a.command(sim::Command::Light(l)) } p.run(1.0) }
+    if a[1] == "list" { for (part, now) in p.m.parts.iter().zip(&p.m.now) { let mesh = &p.m.meshes[part.mesh]; if !now.visible || part.text.is_some() || mesh.lines || mesh.positions.is_empty() { continue } let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN); for v in &mesh.positions { let v = now.place.transform_point3(Vec3::from(*v)); lo = lo.min(v); hi = hi.max(v) } println!("PART {} at {:.1} size {:.1}", part.name, (lo + hi) / 2.0, hi - lo) }
+        for l in &p.m.lamps { println!("LAMP {} at {:.1} level {:.2} range {:.1} cone {:?} colour {:.1}", l.name, l.place.translation, l.level, l.range_m, l.cone, l.colour) }
+        for g in &p.m.glows { println!("GLOW at {:.1} level {:.2} candela {:.0} {:?} cone {:.0}", g.place.translation, g.level, g.candela, g.direction, g.cone_deg) } return }
     for (n, s) in a[2..].iter().enumerate() {
         let v: Vec<f32> = s.split_whitespace().map(|v| v.parse().unwrap()).collect(); let eye = Vec3::new(v[0], v[1], v[2]); let turn = Mat3::from_rotation_y(-v[3].to_radians()) * Mat3::from_rotation_x(v[4].to_radians()); let back = turn.transpose(); let scale = W as f32 / 2.0 / ((v[5].to_radians() / 2.0).tan() * W as f32 / H as f32);
         let mut far = vec![f32::MAX; W * H]; let mut px = vec![[150u8, 185, 225]; W * H];

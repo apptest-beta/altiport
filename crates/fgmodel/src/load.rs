@@ -395,14 +395,14 @@ impl Loader<'_> {
                 Thing::Mesh { effect: Some(effect), .. } if effect.light.is_some() => {
                     let light = effect.light.as_ref().unwrap();
                     self.model.glows.push(Glow { name: d.name, place: Affine3A::IDENTITY, colour: light.colour, candela: light.candela, size_m: light.size_m, direction: light.direction.map(|v| body(v.x as f64, v.y as f64, v.z as f64)), cone_deg: light.cone_deg, level: 0.0 });
-                    self.model.rig.glows.push(GlowRig { joint: d.joint, local: Affine3A::IDENTITY, effect: Some(effect) });
+                    self.model.rig.glows.push(GlowRig { joint: d.joint, local: Affine3A::IDENTITY, effect: Some(effect), dim: Expr::Const(1.0) });
                 }
                 // A picture of a glow on a card, from before there were real ones.
                 Thing::Mesh { mesh, .. } if d.name.ends_with("-light-plate") => {
                     let (colour, candela, direction) = match d.name.split('-').next().unwrap() { "red" => (Vec3::new(1.0, 0.1, 0.05), 60.0, None), "green" => (Vec3::new(0.05, 1.0, 0.3), 60.0, None), "blue" => (Vec3::new(0.2, 0.4, 1.0), 60.0, None), "lnd" => (Vec3::new(1.0, 0.95, 0.85), 20_000.0, Some(Vec3::NEG_Z)), _ => (Vec3::ONE, 150.0, None) };
                     let at = &self.model.meshes[mesh].positions; let middle = at.iter().map(|p| Vec3::from(*p)).sum::<Vec3>() / at.len().max(1) as f32;
                     self.model.glows.push(Glow { name: d.name, place: Affine3A::IDENTITY, colour, candela, size_m: 0.06, direction, cone_deg: 50.0, level: 0.0 });
-                    self.model.rig.glows.push(GlowRig { joint: d.joint, local: Affine3A::from_translation(middle), effect: None });
+                    self.model.rig.glows.push(GlowRig { joint: d.joint, local: Affine3A::from_translation(middle), effect: None, dim: Expr::Const(1.0) });
                 }
                 // The renderer throws real shadows.
                 Thing::Mesh { effect: Some(effect), .. } if effect.name.ends_with("Effects/shadow") => {}

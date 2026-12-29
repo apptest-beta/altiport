@@ -97,7 +97,7 @@ impl Plane {
     }
 }
 
-fn load(aircraft: Option<NonSend<fgsys::Aircraft>>, mut hangar: NonSendMut<Hangar>, mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut glows: ResMut<Assets<StandardMaterial>>, mut images: ResMut<Assets<Image>>, mut notices: MessageWriter<Notice>) {
+fn load(aircraft: Option<NonSend<fgsys::Aircraft>>, mut hangar: NonSendMut<Hangar>, mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut glows: ResMut<Assets<StandardMaterial>>, mut images: ResMut<Assets<Image>>, setup: Option<Res<common::Setup>>, mut notices: MessageWriter<Notice>) {
     let Some(aircraft) = aircraft else { if let Some(p) = hangar.0.take() { commands.entity(p.body).despawn() } return };
     // A freshly read aircraft comes with fresh properties, so a mark left there tells whether this one is already drawn.
     let mark = aircraft.props.node("/sim/altiport/drawn"); if mark.bool() { return }
@@ -105,7 +105,8 @@ fn load(aircraft: Option<NonSend<fgsys::Aircraft>>, mut hangar: NonSendMut<Hanga
     if let Some(p) = hangar.0.take() { commands.entity(p.body).despawn() }
     let started = std::time::Instant::now();
     match Model::load(&aircraft.props, &aircraft.paths, &aircraft.model()) {
-        Ok(model) => {
+        Ok(mut model) => {
+            if let Some(s) = &setup { lights::dress(&mut model, &aircraft.props, &s.aircraft, aircraft.views()[0].eye.as_vec3()) }
             for p in &model.problems { warn!("model: {p}") }
             info!("aircraft model read in {:.1} s, {} parts", started.elapsed().as_secs_f32(), model.parts.len());
             let body = commands.spawn((Body, MapPos::default(), common::Steady, Visibility::Hidden)).id();
