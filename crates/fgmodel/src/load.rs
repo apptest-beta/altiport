@@ -169,8 +169,10 @@ impl Loader<'_> {
             if let Some(e) = &effect {
                 for (name, file) in &e.maps { if let Some(t) = rig::texture(&file.to_string_lossy(), dirs[0], &self.model.rig.paths, &mut self.model.rig.known, &mut self.model.textures) { maps.push((name.clone(), t)) } }
             }
+            // The A350's author left the covers of the overhead panel white; they get the grey of the panels between them.
+            let bare = texture.is_none() && dirs[1].ends_with("A350XWB/Models/flightdeck/overhead") && m.diffuse.min_element() > 0.99;
             let material = Material {
-                diffuse: m.diffuse, ambient: m.ambient, emission: m.emission, specular: m.specular, shininess: m.shininess, alpha: m.alpha, texture, two_sided,
+                diffuse: if bare { Vec3::new(0.40, 0.43, 0.45) } else { m.diffuse }, ambient: m.ambient, emission: m.emission, specular: m.specular, shininess: m.shininess, alpha: m.alpha, texture, two_sided,
                 effect: effect.as_ref().map(|e| e.name.clone()), maps, cutout: effect.as_ref().and_then(|e| e.cutout), no_shadow: false,
                 glow: effect.as_ref().map_or([Vec3::ZERO; 4], |e| Shine::read(e)), glow_by_channel: effect.as_ref().is_some_and(|e| e.by_channel),
             };

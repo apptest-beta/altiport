@@ -2,13 +2,24 @@
 #[path = "../tests/kit/mod.rs"] mod kit;
 use glam::{Mat3, Vec3};
 const W: usize = 640; const H: usize = 360;
+/// Says where the program was when it touched memory it must not touch.
+#[cfg(windows)] fn watch() {
+    #[repr(C)] struct Record { code: u32, flags: u32, next: *const Record, at: *const u8, count: u32, info: [usize; 15] }
+    unsafe extern "system" { fn AddVectoredExceptionHandler(first: u32, f: unsafe extern "system" fn(*const *const Record) -> i32) -> *mut u8; }
+    unsafe extern "system" fn told(p: *const *const Record) -> i32 { let r = unsafe { &**p }; if r.code == 0xC000_0005 { eprintln!("CRASH at {:p}, {} address {:#x}\n{}", r.at, ["reading", "writing"].get(r.info[0]).unwrap_or(&"running"), r.info[1], std::backtrace::Backtrace::force_capture()); std::process::exit(139) } 0 }
+    unsafe { AddVectoredExceptionHandler(1, told); }
+}
+#[cfg(not(windows))] fn watch() {}
 fn main() {
+    watch();
     let a: Vec<String> = std::env::args().skip(1).collect(); let mut p = kit::Plane::load(&a[0], true); p.pilot = sim::Pilot { inside: true, ..Default::default() }; p.run(3.0); let f = p.a.flight().clone(); println!("{}: ground is {:.2} m below", a[0], f.agl_ft * 0.3048);
     for v in p.a.views() { println!("  {} {:.2} {:.0} {:.0}", v.name, v.eye, v.heading, v.pitch) }
+    // With "list" instead of a folder: every visible part, where it is and how big.
+    if a[1] == "list" { for (part, now) in p.m.parts.iter().zip(&p.m.now) { let mesh = &p.m.meshes[part.mesh]; if !now.visible || part.text.is_some() || mesh.lines || mesh.positions.is_empty() { continue } let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN); for v in &mesh.positions { let v = now.place.transform_point3(Vec3::from(*v)); lo = lo.min(v); hi = hi.max(v) } println!("PART {} at {:.1} size {:.1}", part.name, (lo + hi) / 2.0, hi - lo) } return }
     for (n, s) in a[2..].iter().enumerate() {
         let v: Vec<f32> = s.split_whitespace().map(|v| v.parse().unwrap()).collect(); let eye = Vec3::new(v[0], v[1], v[2]); let turn = Mat3::from_rotation_y(-v[3].to_radians()) * Mat3::from_rotation_x(v[4].to_radians()); let back = turn.transpose(); let scale = W as f32 / 2.0 / ((v[5].to_radians() / 2.0).tan() * W as f32 / H as f32);
         let mut far = vec![f32::MAX; W * H]; let mut px = vec![[150u8, 185, 225]; W * H];
-        for (part, now) in p.m.parts.iter().zip(&p.m.now) { if !now.visible { continue } let mesh = &p.m.meshes[part.mesh]; if mesh.lines { continue } let hue = part.name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32)); let tint = Vec3::new((hue % 5) as f32, (hue / 5 % 5) as f32, (hue / 25 % 5) as f32) * 0.06 + 0.7;
+        for (part, now) in p.m.parts.iter().zip(&p.m.now) { if !now.visible || part.text.is_some() { continue } let mesh = &p.m.meshes[part.mesh]; if mesh.lines { continue } let hue = part.name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32)); let tint = Vec3::new((hue % 5) as f32, (hue / 5 % 5) as f32, (hue / 25 % 5) as f32) * 0.06 + 0.7;
             for t in mesh.indices.as_chunks::<3>().0 { let c = t.map(|i| back * (now.place.transform_point3(Vec3::from(mesh.positions[i as usize])) - eye)); let mut poly: Vec<Vec3> = vec![]; const NEAR: f32 = 0.05;
                 for i in 0..3 { let (a, b) = (c[i], c[(i + 1) % 3]); if -a.z > NEAR { poly.push(a) } if (-a.z > NEAR) != (-b.z > NEAR) { poly.push(a.lerp(b, (NEAR + a.z) / (a.z - b.z))) } } if poly.len() < 3 { continue }
                 let normal = (c[1] - c[0]).cross(c[2] - c[0]).normalize_or_zero(); let light = 0.35 + 0.6 * (back * Vec3::new(0.3, 0.85, 0.2)).normalize().dot(normal).abs(); let col = (tint * light * 255.0).to_array().map(|v| v.clamp(0.0, 255.0) as u8); let q: Vec<Vec3> = poly.iter().map(|p| Vec3::new(W as f32 / 2.0 + p.x / -p.z * scale, H as f32 / 2.0 - p.y / -p.z * scale, 1.0 / -p.z)).collect();

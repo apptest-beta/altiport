@@ -208,7 +208,7 @@ impl Aircraft {
         me.weather(); me.fg.zero();
         for path in ["/instrumentation/gps/wp/wp[1]/bearing-mag-deg", "/instrumentation/gps/indicated-track-magnetic-deg", "/instrumentation/comm[0]/volume", "/instrumentation/comm[1]/volume"] { let n = me.props.node(path); if !n.has_value() { n.set(0.0) } }
         if switches::jet(set) {
-            let give = |path: &str, v: f64| { let n = me.props.node(path); if !n.has_value() { n.set(v) } }; for (path, v) in switches::EARLY { give(path, v) } if set.starts_with("A380") { for name in switches::SUPPLIED { give(&format!("/systems/electrical/outputs/{name}"), 24.0) } }
+            let give = |path: &str, v: f64| { let n = me.props.node(path); if !n.has_value() { n.set(v) } }; for (path, v) in switches::EARLY { give(path, v) } if set.starts_with("787-") { for i in 1..4 { me.props.node(&format!("/controls/mfd{i}/page")).set_str("nav") } } if set.starts_with("A380") { for name in switches::SUPPLIED { give(&format!("/systems/electrical/outputs/{name}"), 24.0) } }
             for i in 0..5 { for part in ["elevation-ft", "thickness-ft"] { give(&format!("/environment/metar/clouds/layer[{i}]/{part}"), if part == "elevation-ft" { -9_999.0 } else { 0.0 }) } }
         }
         for module in me.props.node("/nasal").children() {
@@ -413,7 +413,7 @@ impl Aircraft {
     }
     /// The same for a big jet: its own computer flies it on the spot, with wheels and flaps as they belong to the speed.
     fn level_off(&mut self, at: &Placement) {
-        const DT: f64 = 1.0 / 30.0; let slow = at.airspeed_kt < 200.0; self.fg.gear_down.set_bool(slow); self.flap_lever.set(if slow { *self.flap_stops.last().unwrap_or(&1.0) } else { 0.0 }); self.flight.on_ground = false;
+        const DT: f64 = 1.0 / 30.0; let slow = at.airspeed_kt < 200.0; self.fg.gear_down.set_bool(slow); self.props.set("/fdm/jsbsim/gear/gear-pos-norm", slow as u8 as f64); self.flap_lever.set(if slow { *self.flap_stops.last().unwrap_or(&1.0) } else { 0.0 }); self.flight.on_ground = false;
         let spot = ["lat-gc-deg", "long-gc-deg", "h-sl-ft"].map(|n| self.props.node(&format!("/fdm/jsbsim/position/{n}"))); let start = spot.each_ref().map(|n| n.get()); for e in &self.engines { e.throttle.set(0.5) }
         let aim = if slow { at.airspeed_kt * -5.3 } else { 0.0 }; let mut steady = 0; let mut power = 0.5f64; let mut speed = at.airspeed_kt;
         for i in 0..1500 {

@@ -69,7 +69,7 @@ impl Plane {
         Some(Pictures { colour: colour.ok()?, lamps: lamps.ok()?, relief: relief.ok()? })
     }
     fn look(&self, i: usize, m: &fgmodel::Material, p: &Pictures) -> Look {
-        if self.plates.contains(&i) { return Look::Clear }
+        if self.plates.contains(&i) || self.screens.clear(i) { return Look::Clear }
         surface::look(m, &self.model.meshes[self.model.parts[i].mesh], self.model.now[i].uv, p.colour.as_ref().and_then(|c| c.alpha.as_deref())) }
     /// True if the pictures of this part have been asked for and are still being read.
     fn asked(&self, i: usize) -> bool { self.model.parts[i].text.is_none() && self.material(i).texture.is_some_and(|t| self.textures.coming(&self.model.textures[t])) }

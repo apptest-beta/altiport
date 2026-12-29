@@ -24,7 +24,7 @@ pub enum Look { Solid, Holes(f32), Clear, /// Over a dial.
     Glass, /// Gets wet.
     Window }
 
-/// Looks at the part of the picture this mesh really shows.
+/// Looks at the part of the picture this mesh really shows. Paint with nothing but a soft rim, such as a wing cut out of its picture, is no glass: it throws a shadow.
 pub fn look(material: &Material, mesh: &Mesh, uv: Mat3, alpha: Option<&Alpha>) -> Look {
     if material.effect.as_ref().is_some_and(|e| e.contains("glass")) { return if is_window(material, mesh) { Look::Window } else { Look::Glass } }
     if material.alpha < 0.99 { return Look::Clear }
@@ -40,7 +40,7 @@ pub fn look(material: &Material, mesh: &Mesh, uv: Mat3, alpha: Option<&Alpha>) -
             seen += 1; match alpha.at(p.x, p.y) { 0..=25 => holes += 1, 26..=229 => half += 1, _ => {} }
         } }
     }
-    if holes + half == 0 || (holes + half) * 200 < seen { Look::Solid } else if half * 6 < holes { Look::Holes(0.5) } else { Look::Clear }
+    if holes + half == 0 || (holes + half) * 200 < seen { Look::Solid } else if half * 6 < holes || (holes + half) * 5 < seen { Look::Holes(0.5) } else { Look::Clear }
 }
 
 #[derive(Default)] pub struct Pictures { pub colour: Option<Picture>, pub lamps: Option<Picture>, pub relief: Option<Picture> }

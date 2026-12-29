@@ -19,17 +19,19 @@ pub fn plug(app: &mut App) {
     if let Some(render) = app.get_sub_app_mut(RenderApp) { render.insert_resource(inbox).add_systems(Render, send.in_set(RenderSystems::PrepareResources)); }
 }
 
-struct Screen { canvas: Canvas, parts: Vec<usize>, picture: Picture, size: (u32, u32), painter: Option<Painter>, task: Option<Task<(Painter, Vec<Vec<u8>>)>>, age: u32 }
+struct Screen { /// A head-up display: glass one looks through, on which only the lines shine.
+    clear: bool, canvas: Canvas, parts: Vec<usize>, picture: Picture, size: (u32, u32), painter: Option<Painter>, task: Option<Task<(Painter, Vec<Vec<u8>>)>>, age: u32 }
 #[derive(Default)] pub struct Screens { all: Vec<Screen>, /// Screens, those with something on them, and places there were when the parts were last matched.
     known: (usize, usize, usize) }
 impl Screens {
     /// The live picture on this part of the model, if it is a screen.
     pub fn on(&self, part: usize) -> Option<&Picture> { self.all.iter().find(|s| s.parts.contains(&part)).map(|s| &s.picture) }
+    pub fn clear(&self, part: usize) -> bool { self.all.iter().any(|s| s.clear && s.parts.contains(&part)) }
 }
 
-fn levels(px: &[u8], (mut w, mut h): (u32, u32)) -> Vec<Vec<u8>> {
+fn levels(px: &[u8], (mut w, mut h): (u32, u32), clear: bool) -> Vec<Vec<u8>> {
     // Glass is black where nothing is drawn.
-    let mut all = vec![px.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect::<Vec<u8>>()];
+    let mut all = vec![px.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2], if clear { p[0].max(p[1]).max(p[2]) } else { 255 }]).collect::<Vec<u8>>()];
     while w.max(h) > 1 { all.push(halved(all.last().unwrap(), w, h, Kind::Colour)); (w, h) = ((w / 2).max(1), (h / 2).max(1)) }
     all
 }
@@ -45,11 +47,11 @@ pub fn paint(mut hangar: NonSendMut<Hangar>, aircraft: Option<NonSend<fgsys::Air
             if parts.is_empty() || c.root.children().is_empty() { continue }
             debug!("screen {:?} of {:?} on parts {parts:?}, drawing {}", *places, c.size(), c.root.address());
             if let Some(s) = plane.screens.all.iter_mut().find(|s| s.parts == parts) { if !found.contains(&parts) { (s.canvas, s.age) = (c.clone(), u32::MAX / 2) } found.push(parts); continue } found.push(parts.clone());
-            let size = c.size(); let size = (size.0.clamp(1, 2048), size.1.clamp(1, 2048)); let black = levels(&vec![0; (size.0 * size.1 * 4) as usize], size);
+            let size = c.size(); let size = (size.0.clamp(1, 2048), size.1.clamp(1, 2048)); let clear = places.iter().any(|p| p.starts_with("hud")); let black = levels(&vec![0; (size.0 * size.1 * 4) as usize], size, clear);
             let mut image = Image::new_uninit(Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 }, TextureDimension::D2, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD);
             image.texture_descriptor.mip_level_count = black.len() as u32; image.data = Some(black.concat());
             for &i in &parts { if !plane.waiting.contains(&i) { plane.waiting.push(i) } }
-            plane.screens.all.push(Screen { canvas: c.clone(), parts, picture: Picture { image: images.add(image), alpha: None }, size, painter: Some(Painter::default()), task: None, age: u32::MAX / 2 });
+            plane.screens.all.push(Screen { clear, canvas: c.clone(), parts, picture: Picture { image: images.add(image), alpha: None }, size, painter: Some(Painter::default()), task: None, age: u32::MAX / 2 });
         }
         let parts: Vec<usize> = plane.screens.all.iter().flat_map(|s| s.parts.clone()).collect();
         for i in parts { if plane.drawn[i].is_some() { crate::restyle(plane, i, &mut commands, &mut surfaces) } }
@@ -64,8 +66,8 @@ pub fn paint(mut hangar: NonSendMut<Hangar>, aircraft: Option<NonSend<fgsys::Air
     let mut next: Vec<&mut Screen> = plane.screens.all.iter_mut().filter(|s| s.painter.is_some() && s.canvas.changed() && (eye.inside || s.age > FROM_OUTSIDE || computer.open && computer.glass.as_ref() == Some(&s.picture.image)) && s.parts.iter().any(|&i| shown[i].visible)).collect();
     next.sort_by_key(|s| std::cmp::Reverse(s.age));
     for s in next.into_iter().take(AT_ONCE.saturating_sub(busy)) {
-        let mut list = s.canvas.list(1.0); list.size = s.size; if s.age > u32::MAX / 2 { debug!("first picture for parts {:?}: {} shapes from {}", s.parts, list.items.len(), s.canvas.root.address()) } let mut painter = s.painter.take().unwrap(); let size = s.size; s.age = 0;
-        s.task = Some(AsyncComputeTaskPool::get().spawn(async move { let l = levels(painter.paint(&list), size); (painter, l) }));
+        let mut list = s.canvas.list(1.0); list.size = s.size; if s.age > u32::MAX / 2 { debug!("first picture for parts {:?}: {} shapes from {}", s.parts, list.items.len(), s.canvas.root.address()) } let mut painter = s.painter.take().unwrap(); let (size, clear) = (s.size, s.clear); s.age = 0;
+        s.task = Some(AsyncComputeTaskPool::get().spawn(async move { let l = levels(painter.paint(&list), size, clear); (painter, l) }));
     }
 }
 /// Runs on the drawing side: copies new pictures into their textures.
@@ -85,6 +87,6 @@ fn send(inbox: Res<Inbox>, images: Res<RenderAssets<GpuImage>>, queue: Res<Rende
 mod tests {
     use super::*;
     #[test] fn copies_get_smaller_down_to_one_dot() {
-        let l = levels(&[10, 20, 30, 0].repeat(8 * 4), (8, 4)); assert_eq!(l.iter().map(|l| l.len() / 4).collect::<Vec<_>>(), [32, 8, 2, 1]); assert_eq!(l[0][..4], [10, 20, 30, 255]);
+        let l = levels(&[10, 20, 30, 0].repeat(8 * 4), (8, 4), false); let through = levels(&[0, 200, 30, 255, 0, 0, 0, 255], (2, 1), true); assert_eq!((through[0][3], through[0][7]), (200, 0), "one looks through a head-up display between its lines"); assert_eq!(l.iter().map(|l| l.len() / 4).collect::<Vec<_>>(), [32, 8, 2, 1]); assert_eq!(l[0][..4], [10, 20, 30, 255]);
     }
 }
