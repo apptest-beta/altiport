@@ -68,6 +68,11 @@ impl Wake { /// Seconds until nothing is left of it.
 #[derive(Resource)] pub struct Bare;
 /// The simulation is frozen; the camera and menus still work.
 #[derive(Resource, Default)] pub struct Paused(pub bool);
+/// The airliner's flight computer: whether its page is open, whether this aircraft has one at all, and the live picture of its screen. `ui` opens it, `planeview` gives the picture.
+#[derive(Resource, Default)] pub struct Computer { pub open: bool, pub have: bool, pub glass: Option<Handle<Image>>, /// The free camera is out, whose keys mean other things.
+    pub away: bool }
+/// One of its keys was pressed, by the names `fgsys::Aircraft::computer_key` knows.
+#[derive(Message, Clone, Debug)] pub struct Tap(pub String);
 
 /// Rendering's zero point in the map frame. It steps along with the camera so that numbers near the eye stay small.
 #[derive(Resource, Default)] pub struct Origin(pub DVec3);
@@ -317,7 +322,7 @@ impl Plugin for CommonPlugin {
         app.init_state::<Stage>().init_resource::<Flight>().init_resource::<Pilot>().init_resource::<Air>().init_resource::<Clock>().init_resource::<Paused>().init_resource::<Origin>().init_resource::<Eye>().init_resource::<Overlook>().init_resource::<Setup>().init_resource::<Loading>()
             .init_resource::<Weather>().init_resource::<Sun>().init_resource::<Hover>().init_resource::<Mouse>().init_resource::<Flash>().insert_resource(Settings::load())
             .add_message::<Do>().add_message::<Notice>().add_message::<Cue>().add_message::<Strike>().add_message::<Puff>().init_resource::<Traffic>()
-            .add_message::<radio::Say>().add_message::<radio::Ask>().init_resource::<Towed>().init_resource::<Replay>().add_systems(OnEnter(Stage::Loading), |mut r: ResMut<Replay>| r.renew()).init_resource::<radio::Radio>().init_resource::<radio::Movements>().init_resource::<radio::Duty>().add_message::<radio::Order>().init_resource::<radio::Cleared>().init_resource::<radio::Handling>().add_systems(OnEnter(Stage::Loading), radio::hush).add_systems(Update, radio::note.in_set(Frame::Interface))
+            .add_message::<radio::Say>().add_message::<radio::Ask>().add_message::<radio::Typed>().add_message::<Tap>().init_resource::<Computer>().init_resource::<Towed>().init_resource::<Replay>().add_systems(OnEnter(Stage::Loading), |mut r: ResMut<Replay>| r.renew()).init_resource::<radio::Radio>().init_resource::<radio::FlightPlan>().init_resource::<radio::Movements>().init_resource::<radio::Duty>().add_message::<radio::Order>().init_resource::<radio::Cleared>().init_resource::<radio::Handling>().add_systems(OnEnter(Stage::Loading), radio::hush).add_systems(Update, radio::note.in_set(Frame::Interface))
             .configure_sets(Update, (Frame::Input, Frame::Fly, Frame::Camera, Frame::Place, Frame::View, Frame::Interface).chain())
             .add_systems(First, follow_home).add_systems(Startup, make_camera).add_systems(Update, place.in_set(Frame::Place)).add_systems(Last, settle_eye);
     }

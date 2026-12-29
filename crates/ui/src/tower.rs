@@ -1,5 +1,5 @@
 //! The page of somebody who works in the tower: a strip of paper for every aircraft, what may be told to the one in hand, and what was said. The names stand over the aircraft in the picture too.
-use crate::{act::{Act, Desk, Screen}, signs::seen, style::*};
+use crate::{act::{Act, Desk, Screen}, computer::{Typing, field}, signs::seen, style::*};
 use bevy::prelude::*;
 use common::{Bare, Eye, MainCamera, Paused, Setup, radio::{Choice, Duty, Line, Movement, Movements, Radio, Trouble, Voice, Wish}, world::{Airport, airports}};
 
@@ -27,6 +27,12 @@ fn about(m: &Movement) -> String {
         ("in", _) => after(&if m.stand.is_empty() { "taxies in".into() } else { format!("taxies to stand {}", m.stand) }), ("push", _) => after("is pushed back"), ("out", _) => after("taxies out"),
         ("takeoff", Some(_)) => "is lined up and waits".into(), ("takeoff", _) => "takes off".into(), _ => "climbs away".into() }
 }
+/// The same, for somebody at a gate who may not have a clearance yet.
+fn wants(m: &Movement, duty: &Duty) -> String { if m.stage == "gate" && m.wish == Some(Wish::Push) && !m.dest.is_empty() && !duty.briefed.contains(&m.id) { format!("wants clearance to {}", m.dest) } else { about(m) } }
+/// Something that could be typed to a flight now.
+fn example(m: &Movement, duty: &Duty) -> String {
+    match m.stage { "gate" if wants(m, duty).contains("clearance") => format!("cleared to {}, runway {}", m.dest, m.runway), "gate" => "push back approved, facing west".into(), "in" | "push" => "hold position".into(), "out" if !m.runway.is_empty() => format!("runway {}, cleared for take-off", m.runway), "final" | "roll" => format!("runway {}, cleared to land", m.runway), _ => "turn left heading 330, climb and maintain 5,000".into() }
+}
 /// Who gets a strip, in the order in which a controller thinks of them: in the air, on the runway, on the ground. Those asleep at their gates have none.
 fn board(all: &[Movement]) -> Vec<(&'static str, Vec<&Movement>)> {
     let pick = |f: fn(&Movement) -> bool| all.iter().filter(|m| f(m)).collect::<Vec<_>>(); let mut air = pick(|m| matches!(m.stage, "final")); air.sort_by(|a, b| a.nm.total_cmp(&b.nm)); let mut stack = pick(|m| matches!(m.stage, "hold" | "join" | "away" | "guided")); stack.sort_by(|a, b| a.alt_ft.total_cmp(&b.alt_ft)); let runway = pick(|m| matches!(m.stage, "roll" | "takeoff" | "climb")); let mut ground = pick(|m| matches!(m.stage, "in" | "push" | "out") || m.stage == "gate" && m.wish.is_some());
@@ -40,12 +46,12 @@ pub fn next(all: &[Movement], now: Option<u32>, by: i32) -> Option<u32> {
 fn time(s: f64) -> String { format!("{}:{:02}", s as u32 / 60, s as u32 % 60) }
 
 /// What the page shows, to know when to draw it again.
-#[derive(PartialEq, Clone, Default)] pub struct Drawn { strips: Vec<(&'static str, u32, String, bool, bool)>, picked: Option<u32>, choices: Vec<Choice>, said: usize, last: String, count: (u32, u32, u32), paused: bool }
+#[derive(PartialEq, Clone, Default)] pub struct Drawn { strips: Vec<(&'static str, u32, String, bool, bool)>, picked: Option<u32>, choices: Vec<Choice>, said: usize, last: String, count: (u32, u32, u32), paused: bool, typed: (bool, String) }
 #[allow(clippy::too_many_arguments)]
-pub fn page(mut commands: Commands, desk: Res<Desk>, duty: Res<Duty>, moves: Res<Movements>, radio: Res<Radio>, paused: Res<Paused>, bare: Option<Res<Bare>>, f: Res<Fonts>, old: Query<Entity, With<Strips>>, mut was: Local<Option<Drawn>>) {
+pub fn page(mut commands: Commands, desk: Res<Desk>, duty: Res<Duty>, moves: Res<Movements>, (radio, typing): (Res<Radio>, Res<Typing>), paused: Res<Paused>, bare: Option<Res<Bare>>, f: Res<Fonts>, old: Query<Entity, With<Strips>>, mut was: Local<Option<Drawn>>) {
     if desk.screen != Screen::Tower || bare.is_some() { if was.is_some() || !old.is_empty() { for e in &old { commands.entity(e).despawn() } *was = None } return }
-    let groups = board(&moves.all); let strips = groups.iter().flat_map(|(g, v)| v.iter().map(|m| (*g, m.id, about(m), m.wish.is_some() || m.close, m.waited > 45.0))).collect();
-    let now = Drawn { strips, picked: duty.picked, choices: radio.tower.clone(), said: radio.said.len(), last: radio.said.iter().last().map_or(String::new(), |l| l.text.clone()), count: (duty.landed, duty.departed, duty.around), paused: paused.0 };
+    let groups = board(&moves.all); let strips = groups.iter().flat_map(|(g, v)| v.iter().map(|m| (*g, m.id, wants(m, &duty), m.wish.is_some() || m.close, m.waited > 45.0))).collect();
+    let now = Drawn { strips, picked: duty.picked, choices: radio.tower.clone(), said: radio.said.len(), last: radio.said.iter().last().map_or(String::new(), |l| l.text.clone()), count: (duty.landed, duty.departed, duty.around), paused: paused.0, typed: (typing.on, typing.text.clone()) };
     if was.as_ref() == Some(&now) { return } for e in &old { commands.entity(e).despawn() } *was = Some(now.clone());
     let place = moves.field.map_or("Tower", |k| airports()[k].name.as_str());
     commands.spawn((Strips, Solid, Node { position_type: PositionType::Absolute, right: px(24), top: px(24), width: px(372), padding: UiRect::axes(px(16), px(12)), ..column(7.0) }, BackgroundColor(PAPER.with_alpha(0.94)), GlobalZIndex(6))).with_children(|p| {
@@ -58,7 +64,7 @@ pub fn page(mut commands: Commands, desk: Res<Desk>, duty: Res<Duty>, moves: Res
             for m in all.iter().take(8) { let on = duty.picked == Some(m.id); let asks = m.wish.is_some() || m.close || m.trouble.is_some();
                 p.spawn((Press { act: Act::Pick(m.id), look: Look::Row }, Node { padding: UiRect::axes(px(9), px(4)), margin: UiRect::horizontal(px(-9)), border: UiRect::left(px(4)), flex_shrink: 0.0, ..column(0.0) }, BorderColor::all(if on || asks { MAGENTA } else { RULE }))).with_children(|p| {
                     p.spawn(Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Baseline, ..default() }).with_children(|p| { p.spawn((f.bold(m.call.clone(), 15.0, if on { MAGENTA } else { INK }), TextLayout::no_wrap())); if !m.runway.is_empty() { p.spawn((f.bold(m.runway.clone(), 13.0, FAINT), TextLayout::no_wrap())); } });
-                    p.spawn(f.text(about(m), 13.5, if asks { MAGENTA_DARK } else { FAINT }));
+                    p.spawn(f.text(wants(m, &duty), 13.5, if asks { MAGENTA_DARK } else { FAINT }));
                 });
                 if on { p.spawn(Node { padding: UiRect::left(px(10)), ..column(1.0) }).with_children(|p| for (i, c) in radio.tower.iter().enumerate().take(9) {
                     p.spawn((Press { act: Act::Ask(c.id), look: Look::Row }, Node { column_gap: px(10), padding: UiRect::axes(px(6), px(3)), align_items: AlignItems::Center, ..default() })).with_children(|p| {
@@ -73,9 +79,10 @@ pub fn page(mut commands: Commands, desk: Res<Desk>, duty: Res<Duty>, moves: Res
     commands.spawn((Strips, Node { position_type: PositionType::Absolute, left: px(24), bottom: px(24), width: px(520), ..column(6.0) }, GlobalZIndex(6))).with_children(|p| {
         let all: Vec<&Line> = radio.said.iter().filter(|l| l.voice != Voice::Crew && l.voice != Voice::Pilot).collect(); let n = all.len();
         for l in &all[n.saturating_sub(4)..] { let own = !matches!(l.voice, Voice::Other(_)); let dim = if own { 0.75 } else { 1.0 };
-            p.spawn((Node { padding: UiRect::axes(px(12), px(6)), margin: UiRect::left(px(if own { 26.0 } else { 0.0 })), align_self: AlignSelf::FlexStart, border_radius: BorderRadius::all(px(4)), ..column(0.0) }, BackgroundColor(Color::srgba(0.0, 0.03, 0.06, 0.62)))).with_children(|p| { p.spawn(f.bold(if own { "You".to_string() } else { l.station.clone() }, 12.5, WHITE.with_alpha(0.75 * dim))); p.spawn(f.text(l.text.clone(), 15.0, WHITE.with_alpha(dim))); });
+            p.spawn((Node { padding: UiRect::axes(px(12), px(6)), margin: UiRect::left(px(if own { 26.0 } else { 0.0 })), align_self: AlignSelf::FlexStart, border_radius: BorderRadius::all(px(4)), ..column(0.0) }, BackgroundColor(Color::srgba(0.0, 0.03, 0.06, 0.86)))).with_children(|p| { p.spawn(f.bold(if own { "You".to_string() } else { l.station.clone() }, 12.5, WHITE.with_alpha(0.75 * dim))); p.spawn(f.text(l.text.clone(), 15.0, WHITE.with_alpha(dim))); });
         }
-        p.spawn((Node { padding: UiRect::axes(px(12), px(4)), align_self: AlignSelf::FlexStart, border_radius: BorderRadius::all(px(4)), ..default() }, BackgroundColor(Color::srgba(0.0, 0.03, 0.06, 0.45)))).with_child(f.text(if now.paused { "Paused" } else { "Tab: who has waited longest.  Right button: look around.  Wheel: binoculars." }, 12.5, WHITE.with_alpha(0.8)));
+        let who = duty.picked.and_then(|p| moves.all.iter().find(|m| m.id == p)).map(|m| (m.call.clone(), example(m, &duty))); field(p, &f, &typing, &who.map_or_else(|| "Enter: type to a flight, such as \"Swiss 482, turn left heading 330, descend and maintain 4,000\"".to_string(), |(c, e)| format!("Enter: type to {c}, such as \"{e}\"")));
+        p.spawn((Node { padding: UiRect::axes(px(12), px(4)), align_self: AlignSelf::FlexStart, border_radius: BorderRadius::all(px(4)), ..default() }, BackgroundColor(Color::srgba(0.0, 0.03, 0.06, 0.80)))).with_child(f.text(if now.paused { "Paused" } else { "Tab: who has waited longest.  Right button: look around.  Wheel: binoculars." }, 12.5, WHITE.with_alpha(0.8)));
     });
     let _ = time;
 }

@@ -34,7 +34,7 @@ fn levels(px: &[u8], (mut w, mut h): (u32, u32)) -> Vec<Vec<u8>> {
     all
 }
 
-pub fn paint(mut hangar: NonSendMut<Hangar>, aircraft: Option<NonSend<fgsys::Aircraft>>, eye: Res<Eye>, inbox: Res<Inbox>, mut images: ResMut<Assets<Image>>, mut commands: Commands, mut surfaces: ResMut<Assets<Surface>>) {
+pub fn paint(mut hangar: NonSendMut<Hangar>, aircraft: Option<NonSend<fgsys::Aircraft>>, eye: Res<Eye>, inbox: Res<Inbox>, mut images: ResMut<Assets<Image>>, mut commands: Commands, mut surfaces: ResMut<Assets<Surface>>, mut computer: ResMut<common::Computer>) {
     let (Some(plane), Some(a)) = (&mut hangar.0, aircraft) else { return };
     let drawn = a.vm.screens.borrow(); let now = (drawn.len(), drawn.iter().filter(|c| !c.root.children().is_empty()).count(), drawn.iter().map(|c| c.places.borrow().len()).sum());
     if plane.screens.known != now {
@@ -54,12 +54,14 @@ pub fn paint(mut hangar: NonSendMut<Hangar>, aircraft: Option<NonSend<fgsys::Air
         let parts: Vec<usize> = plane.screens.all.iter().flat_map(|s| s.parts.clone()).collect();
         for i in parts { if plane.drawn[i].is_some() { crate::restyle(plane, i, &mut commands, &mut surfaces) } }
     }
+    // The captain's flight computer is shown on a page as well.
+    let glass = plane.screens.all.iter().find(|s| s.canvas.places.borrow().iter().any(|p| p == "mcdu1.screen")).map(|s| s.picture.image.clone()); if computer.glass != glass { computer.glass = glass }
     for s in &mut plane.screens.all {
         s.age += 1; let Some(task) = &mut s.task else { continue };
         if let Some((painter, levels)) = block_on(poll_once(task)) { s.task = None; s.painter = Some(painter); inbox.0.lock().unwrap().push(Fresh { image: s.picture.image.id(), size: s.size, levels, tries: 0 }) }
     }
     let busy = plane.screens.all.iter().filter(|s| s.task.is_some()).count(); let shown = &plane.model.now;
-    let mut next: Vec<&mut Screen> = plane.screens.all.iter_mut().filter(|s| s.painter.is_some() && s.canvas.changed() && (eye.inside || s.age > FROM_OUTSIDE) && s.parts.iter().any(|&i| shown[i].visible)).collect();
+    let mut next: Vec<&mut Screen> = plane.screens.all.iter_mut().filter(|s| s.painter.is_some() && s.canvas.changed() && (eye.inside || s.age > FROM_OUTSIDE || computer.open && computer.glass.as_ref() == Some(&s.picture.image)) && s.parts.iter().any(|&i| shown[i].visible)).collect();
     next.sort_by_key(|s| std::cmp::Reverse(s.age));
     for s in next.into_iter().take(AT_ONCE.saturating_sub(busy)) {
         let mut list = s.canvas.list(1.0); list.size = s.size; if s.age > u32::MAX / 2 { debug!("first picture for parts {:?}: {} shapes from {}", s.parts, list.items.len(), s.canvas.root.address()) } let mut painter = s.painter.take().unwrap(); let size = s.size; s.age = 0;

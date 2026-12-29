@@ -15,6 +15,7 @@ mod section;
 mod style;
 pub mod replay;
 mod tower;
+mod computer;
 pub mod signs;
 pub mod sunlight;
 pub mod values;
@@ -28,7 +29,7 @@ impl Plugin for InterfacePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((UiMaterialPlugin::<chart::ChartMaterial>::default(), UiMaterialPlugin::<section::SectionMaterial>::default()));
         app.init_resource::<Desk>().init_resource::<Acts>().init_resource::<chart::Atlas>().init_resource::<Track>().init_resource::<controls::Bindings>().init_resource::<input::Pointer>().init_resource::<screens::Planes>().init_resource::<style::Fonts>().init_resource::<deeds::Records>().init_resource::<deeds::Judge>().init_resource::<live::Live>().init_resource::<signs::Things>().init_resource::<common::Replay>()
-            .init_resource::<common::radio::Radio>().init_resource::<common::radio::Duty>().init_resource::<common::radio::Movements>().init_resource::<radio::Heard>().add_message::<common::radio::Say>().add_message::<common::radio::Ask>()
+            .init_resource::<common::radio::Radio>().init_resource::<common::radio::Cleared>().init_resource::<common::radio::Duty>().init_resource::<common::radio::Movements>().init_resource::<radio::Heard>().init_resource::<computer::Typing>().init_resource::<common::Computer>().add_message::<common::Tap>().add_message::<common::radio::Typed>().add_message::<bevy::input::keyboard::KeyboardInput>().add_message::<common::radio::Say>().add_message::<common::radio::Ask>()
             .add_observer(signs::forget).add_systems(Startup, (chart::begin, act::again, screens::load_planes, hud::spawn))
             .add_systems(OnEnter(Stage::Menu), act::enter_menu).add_systems(OnEnter(Stage::Loading), (act::enter_loading, live::renew)).add_systems(OnEnter(Stage::Flying), act::enter_flight)
             .add_systems(PreUpdate, input::keys.after(InputSystems))
@@ -36,7 +37,7 @@ impl Plugin for InterfacePlugin {
             .add_systems(Update, (
                 (chart::arrive, live::arrive, deeds::judge.run_if(common::replay::flying), act::watch, chart::record.run_if(common::replay::flying), chart::follow, input::watch_controls, screens::build, ApplyDeferred).chain(),
                 (screens::unfold, values::keep_words, input::sliders, style::paint, screens::back, screens::colour_day, screens::progress, screens::nearest, section::keep).chain(),
-                (style::choose_camera, chart::draw, chart::pin, style::fit, hud::figures, (hud::stick, hud::lever), hud::label, hud::messages, hud::hint, guide::guide, (radio::hear, radio::page, tower::page, tower::tags, replay::page).chain(), signs::names, signs::gates, (above::look, above::follow)).chain(),
+                (style::choose_camera, chart::draw, chart::pin, style::fit, hud::figures, (hud::stick, hud::lever), hud::label, hud::messages, hud::hint, guide::guide, (radio::hear, radio::page, tower::page, tower::tags, replay::page, computer::page).chain(), signs::names, signs::gates, (above::look, above::follow)).chain(),
             ).chain().in_set(Frame::Interface));
     }
 }
@@ -182,6 +183,24 @@ mod tests {
         let say = |a: &mut App| { a.world_mut().write_message(Say { voice: Voice::Tower, station: "Lyon Tower".into(), text: "Wind calm".into(), spoken: "wind calm".into() }); a.update(); a.update() }; let written = |a: &mut App| { let w = a.world_mut(); w.query::<&Text>().iter(w).filter(|t| t.0 == "Wind calm").count() }; say(&mut a); assert_eq!((pages(&mut a), written(&mut a)), (1, 1)); { let w = a.world_mut(); assert_eq!(w.query_filtered::<(), (With<crate::radio::RadioPage>, With<crate::style::Solid>)>().iter(w).count(), 0, "the mouse goes through what is only written") } for _ in 0..90 { a.update() } assert_eq!((pages(&mut a), written(&mut a)), (1, 0), "it goes away by itself, and only how to answer stays");
         say(&mut a); press(&mut a, KeyCode::KeyJ); a.world_mut().insert_resource(Bare); a.update(); a.update(); assert_eq!(pages(&mut a), 0, "nothing is written over a film"); assert!(!a.world().resource::<Radio>().open); a.world_mut().remove_resource::<Bare>();
         press(&mut a, KeyCode::KeyJ); a.update(); assert_eq!(pages(&mut a), 1); press(&mut a, KeyCode::F10); a.update(); assert_eq!(pages(&mut a), 0, "nor over a photograph");
+    }
+    fn stroke(a: &mut App, k: KeyCode, text: &str) {
+        use bevy::input::{ButtonState, keyboard::{Key, KeyboardInput}}; a.world_mut().write_message(KeyboardInput { key_code: k, logical_key: Key::Character(text.into()), state: ButtonState::Pressed, text: Some(text.into()), repeat: false, window: Entity::PLACEHOLDER }); a.update(); a.world_mut().resource_mut::<ButtonInput<KeyCode>>().reset_all(); a.update();
+    }
+    /// D opens the flight computer; what is typed goes into it and not to the aircraft, and Escape closes it without pausing.
+    #[test] fn the_flight_computer_takes_what_is_typed() {
+        use common::{Computer, Tap}; #[derive(Resource, Default)] struct Taps(Vec<String>); let mut a = with_keys(); a.init_resource::<Taps>().add_systems(Last, |mut m: MessageReader<Tap>, mut l: ResMut<Taps>| for t in m.read() { l.0.push(t.0.clone()) }); fly(&mut a);
+        let pages = |a: &mut App| { let w = a.world_mut(); w.query::<&computer::ComputerPage>().iter(w).count() }; stroke(&mut a, KeyCode::KeyD, "d"); assert_eq!(pages(&mut a), 0, "a small aircraft has none");
+        a.world_mut().resource_mut::<Computer>().have = true; stroke(&mut a, KeyCode::KeyD, "d"); assert_eq!(pages(&mut a), 1); assert!(a.world().resource::<Taps>().0.is_empty(), "the key that opens it is not written");
+        for (k, t) in [(KeyCode::KeyL, "l"), (KeyCode::Slash, "/"), (KeyCode::Digit4, "4"), (KeyCode::Backspace, "\u{8}")] { stroke(&mut a, k, t) } assert_eq!(a.world().resource::<Taps>().0, ["L", "SLASH", "4", "CLR"]); act(&mut a, Act::Tap("init".into())); assert_eq!(a.world().resource::<Taps>().0.last().unwrap(), "init");
+        stroke(&mut a, KeyCode::Escape, "\u{1b}"); assert_eq!((pages(&mut a), screen(&a)), (0, Screen::Flight)); a.world_mut().resource_mut::<Computer>().away = true; stroke(&mut a, KeyCode::KeyD, "d"); assert_eq!(pages(&mut a), 0, "D steers the free camera");
+    }
+    /// Enter starts a line on the open radio, and Enter again says it.
+    #[test] fn a_pilot_can_type_to_the_controllers() {
+        use common::radio::{Choice, Radio, Typed}; #[derive(Resource, Default)] struct Lines(Vec<String>); let mut a = with_keys(); a.init_resource::<Lines>().add_systems(Last, |mut m: MessageReader<Typed>, mut l: ResMut<Lines>| for t in m.read() { l.0.push(t.0.clone()) }); fly(&mut a);
+        { let mut r = a.world_mut().resource_mut::<Radio>(); r.station = "Lyon Ground".into(); r.open = true; r.tower = vec![Choice { id: "taxi", words: "Request taxi".into() }] } a.update(); assert!(offers(&mut a, Act::Type));
+        stroke(&mut a, KeyCode::Enter, "\r"); for t in ["r", "e", "a", "d", "x"] { stroke(&mut a, KeyCode::KeyG, t) } stroke(&mut a, KeyCode::Backspace, "\u{8}"); stroke(&mut a, KeyCode::KeyY, "y"); assert!(a.world().resource::<Lines>().0.is_empty()); stroke(&mut a, KeyCode::Enter, "\r"); assert_eq!(a.world().resource::<Lines>().0, ["ready"]); assert!(!a.world().resource::<computer::Typing>().on);
+        stroke(&mut a, KeyCode::Enter, "\r"); stroke(&mut a, KeyCode::KeyA, "a"); stroke(&mut a, KeyCode::Escape, "\u{1b}"); assert_eq!(a.world().resource::<Lines>().0.len(), 1); assert_eq!(screen(&a), Screen::Flight);
     }
     #[test] fn messages_come_and_go() {
         let mut a = app(); fly(&mut a); let count = |a: &mut App| { let w = a.world_mut(); w.query::<&hud::Message>().iter(w).count() };

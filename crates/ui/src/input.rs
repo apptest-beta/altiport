@@ -1,7 +1,9 @@
 //! Mouse and keyboard on the interface. The engine's own buttons only know the mouse in a window, so hits are found here from where things were drawn.
 use crate::{above::Country, act::{Act, Acts, Desk, Fold, Screen, airborne, airfield, pause}, chart::{MapView, View, Which}, controls::Bindings, style::*, values::{Dial, Model}};
 use bevy::{input::mouse::{AccumulatedMouseScroll, MouseScrollUnit}, prelude::*, ui::{CalculatedClip, ComputedStackIndex, UiGlobalTransform}, window::PrimaryWindow};
-use common::{radio::{Duty, Movements, Radio}, Cue, Mouse, Paused, Stage, Start};
+use bevy::input::keyboard::KeyboardInput;
+use crate::computer::{Typing, strokes, tap};
+use common::{radio::{Duty, Movements, Radio, Typed}, Computer, Cue, Mouse, Notice, Paused, Stage, Start, Tap};
 
 #[derive(Resource, Default)]
 pub struct Pointer {
@@ -72,11 +74,23 @@ fn held_view(w: Which, desk: &mut Desk) -> Option<&mut View> { match w { Which::
 
 /// Keys of the interface. Runs before anything else reads the keyboard; keys meant for a page never reach the aircraft.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-pub fn keys(mut keys: ResMut<ButtonInput<KeyCode>>, mut p: ResMut<Pointer>, mut desk: ResMut<Desk>, mut acts: ResMut<Acts>, mut model: Model, mut paused: ResMut<Paused>, (bindings, moves, duty, radio): (Res<Bindings>, Res<Movements>, Res<Duty>, Res<Radio>), stage: Res<State<Stage>>, mut next: ResMut<NextState<Stage>>, mut cues: MessageWriter<Cue>, mut commands: Commands,
+pub fn keys(mut keys: ResMut<ButtonInput<KeyCode>>, mut p: ResMut<Pointer>, mut desk: ResMut<Desk>, mut acts: ResMut<Acts>, mut model: Model, mut paused: ResMut<Paused>, (bindings, moves, duty, radio, mut typing, mut computer, mut pressed, mut typed, mut taps, mut notices): (Res<Bindings>, Res<Movements>, Res<Duty>, Res<Radio>, ResMut<Typing>, ResMut<Computer>, MessageReader<KeyboardInput>, MessageWriter<Typed>, MessageWriter<Tap>, MessageWriter<Notice>), stage: Res<State<Stage>>, mut next: ResMut<NextState<Stage>>, mut cues: MessageWriter<Cue>, mut commands: Commands,
     targets: Query<(Drawn, Option<&Press>, Option<&Slide>), Or<(With<Press>, With<Slide>)>>, mut scrolls: Query<(Drawn, &mut ScrollPosition), With<Scrolls>>) {
     use KeyCode::*;
+    let strokes = strokes(&mut pressed);
     // The next key belongs to the binding being taught.
     if bindings.learning() { return }
+    if *stage.get() != Stage::Flying || !matches!(desk.screen, Screen::Flight | Screen::Tower) { if typing.on { *typing = default() } }
+    // Something is being written: every key belongs to it.
+    else if typing.on {
+        for (code, text) in strokes { match code { Enter | NumpadEnter => { if !typing.text.trim().is_empty() { typed.write(Typed(typing.text.trim().to_string())); } *typing = default(); cues.write(Cue::Click); break } Escape => { *typing = default(); break } Backspace => { typing.text.pop(); } _ => if let Some(t) = text && typing.text.len() < 160 { typing.text.extend(t.chars().filter(|c| !c.is_control())) } } }
+        return keys.reset_all()
+    }
+    else if computer.open && computer.have && desk.screen == Screen::Flight {
+        for (code, text) in strokes { if code == Escape { computer.open = false; cues.write(Cue::Close); } else if let Some(k) = tap(code, text.as_deref()) { taps.write(Tap(k)); cues.write(Cue::Click); } }
+        // Nothing typed here reaches the aircraft.
+        return keys.reset_all()
+    }
     // A page that was drawn afresh has new parts; the focus goes to the one that does the same.
     if p.focus.is_some_and(|f| !targets.contains(f)) { p.focus = p.known.as_ref().and_then(|k| targets.iter().find(|t| *k == known(t.1, t.2)).map(|t| t.0.0)) }
     if keys.just_pressed(F12) { crate::hud::photograph(&mut commands); cues.write(Cue::Shutter); keys.reset(F12) }
@@ -94,9 +108,12 @@ pub fn keys(mut keys: ResMut<ButtonInput<KeyCode>>, mut p: ResMut<Pointer>, mut 
             else if desk.screen == Screen::Tower {
                 // Nothing typed here reaches the aircraft that is parked below.
                 let by = if keys.just_pressed(Tab) { Some(0) } else if keys.just_pressed(ArrowDown) { Some(1) } else if keys.just_pressed(ArrowUp) { Some(-1) } else { None }; if let Some(by) = by && let Some(id) = crate::tower::next(&moves.all, duty.picked, by) { acts.0.push(Act::Pick(id)) }
+                if keys.just_pressed(Enter) || keys.just_pressed(NumpadEnter) { typing.on = true }
                 for (i, k) in [Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9].into_iter().enumerate() { if keys.just_pressed(k) && let Some(c) = radio.tower.get(i) { acts.0.push(Act::Ask(c.id)) } }
                 keys.reset_all(); return
             }
+            else if keys.just_pressed(Enter) && radio.open && radio.side == common::radio::Side::Tower && !radio.station.is_empty() { typing.on = true; keys.reset(Enter) }
+            else if !map && !computer.away && bindings.hit("Computer", KeyD, &keys) { if computer.have { computer.open = true; cues.write(Cue::Open); return keys.reset_all() } notices.write(Notice("This aircraft has no flight computer. File a flight plan over the radio (J)".into())); }
             else if bindings.hit("Map", KeyM, &keys) { desk.go(if map { Screen::Flight } else { Screen::Map }); cues.write(if map { Cue::Close } else { Cue::Open }); }
             if bindings.hit("Names", KeyN, &keys) { model.settings.signs = !model.settings.signs; cues.write(Cue::Click); }
         }

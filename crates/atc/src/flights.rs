@@ -19,6 +19,8 @@ impl Sim {
     fn wait(&mut self, seconds: f64) { for _ in 0..(seconds * 5.0) as usize { self.step(0.2) } }
     fn offers(&mut self) -> Vec<&'static str> { self.with(0.0, |m, s, _| m.choices(s)).into_iter().map(|c| c.id).collect() }
     fn ask(&mut self, id: &str) { for _ in 0..400 { if self.offers().contains(&id) { break } self.step(0.2) } let o = self.offers(); assert!(o.contains(&id), "{id} is not offered in {:?}, only {o:?}", self.m.phase); self.with(0.0, |m, s, _| m.ask(id, s)) }
+    /// Files a plan to one of the fields on offer and takes the clearance.
+    fn file(&mut self, to: &str) { if !self.offers().contains(&"file0") { self.ask("file") } let all = self.with(0.0, |m, s, _| m.choices(s)); let name = crate::place::city(common::world::airports().iter().find(|a| a.icao == to).unwrap()); let c = all.iter().find(|c| c.words.contains(name)).unwrap_or_else(|| panic!("{name} is not among {:?}", all.iter().map(|c| c.words.clone()).collect::<Vec<_>>())); let id = c.id; self.with(0.0, |m, s, _| m.ask(id, s)); self.quiet() }
     fn quiet(&mut self) { for _ in 0..600 { self.step(0.2); if !self.m.talking() { break } } }
     fn fly(&mut self, dt: f64) { let d = self.gs * 0.514444 * dt; self.at = geo::offset(self.at.0, self.at.1, self.heading, d); self.alt += self.vs * dt / 60.0; self.step(dt) }
     /// Rolls along the way as far as it is allowed, and waits there.
@@ -36,15 +38,20 @@ fn parked(aircraft: &str, icao: &str, pick: impl Fn(&crate::place::Place, usize)
 
 #[test] fn an_airliner_leaves_lyon_from_a_gate() {
     let (mut s, _) = parked("a320", "LFLL", |p, i| p.nose_in(i, true) && p.stand_number(i).is_some() && !p.a.spots.is_empty() && p.way_out(p.local((p.a.places()[i].lat, p.a.places()[i].lon)), None, (0, 1), crate::place::Need { airliner: true, long_m: 2000.0 }).is_some());
-    s.wait(3.0); assert!(s.said.is_empty(), "nobody speaks unasked"); s.ask("atis"); s.quiet(); s.ask("push"); s.quiet(); assert!(s.m.push && s.m.face.is_some()); assert!(s.heard("start up and push back approved facing"));
+    s.wait(3.0); assert!(s.said.is_empty(), "nobody speaks unasked"); s.ask("atis"); s.quiet();
+    // Without a clearance nobody is pushed back.
+    s.ask("push"); s.quiet(); assert!(s.heard("hold position") && !s.m.push); s.file("LSGG"); assert!(s.heard("climb and maintain") && s.m.note().contains("squawk"), "{}", s.m.note()); let first = s.m.trip.level; assert!((3_000.0..6_000.0).contains(&first), "{first}"); assert_eq!(s.m.plan.to, "LSGG");
+    s.ask("push"); s.quiet(); assert!(s.m.push && s.m.face.is_some()); assert!(s.heard("start up and push back approved facing"));
     // The tug does its work.
     let h = s.heading; for _ in 0..100 { s.at = geo::offset(s.at.0, s.at.1, h + 180.0, 0.5); s.gs = 1.0; s.step(0.2) } s.heading = s.m.face.unwrap(); s.gs = 0.0; s.m.off_the_stand(); s.ask("taxi"); s.quiet(); assert_eq!(s.m.phase, Phase::Out); let r = s.m.route.clone().unwrap(); println!("{:.0} m to {}, lines {:?}", r.total, runway_name(s.m.place.as_ref().unwrap().a, s.m.runway.unwrap()), r.stops);
     let high = s.floor * 0.3048; let n = std::cell::Cell::new(0); s.roll(|_| { n.set(n.get() + 1); n.get() as f64 * 1.8 > r.total }); assert!(s.heard("contact tower one two zero decimal four five zero"), "handed over at the line");
     // Another lands first.
     let (run, e) = s.end(); let dir = way(run.heading(e)); let q = |d: f64| run.at(if e == 0 { -d } else { run.length_m() + d }, 0.0); let far = Plane { at: q(3_500.0), high_m: high + 190.0, vel: dir * 72.0, on_ground: false }; let gone = Plane { at: q(-3_900.0), high_m: high + 250.0, vel: dir * 80.0, on_ground: false };
-    s.planes = vec![far]; s.ask("ready"); s.quiet(); assert!(s.heard("traffic on final") && s.m.phase == Phase::Waiting); s.planes = vec![gone]; s.quiet(); s.quiet(); assert!(s.heard("line up and wait")); assert_eq!(s.m.phase, Phase::Lined(true)); s.planes.clear(); s.quiet(); assert!(s.heard("cleared for takeoff")); assert_eq!(s.m.phase, Phase::Off);
-    let here = std::cell::Cell::new(0); s.roll(|_| { here.set(here.get() + 1); here.get() > 200 }); let (run, e) = s.end(); s.heading = run.heading(e); s.gs = 150.0; for _ in 0..20 { s.fly(0.5) } s.ground = false; s.vs = 2_500.0; for _ in 0..80 { s.fly(0.5) } assert!(s.heard("contact departure goodbye")); assert_eq!(s.m.phase, Phase::Away); s.gs = 300.0; for _ in 0..700 { s.fly(0.5) }
-    assert!(s.heard("frequency change approved")); assert_eq!(s.m.phase, Phase::Free); assert!(!s.heard("without clearance")); s.known_words();
+    s.planes = vec![far]; s.ask("ready"); s.quiet(); assert!(s.heard("traffic on final") && s.m.phase == Phase::Waiting); s.planes = vec![gone]; s.quiet(); s.quiet(); assert!(s.heard("line up and wait")); assert_eq!(s.m.phase, Phase::Lined(true)); s.planes.clear(); s.quiet(); assert!(s.heard("fly runway heading climb and maintain") && s.heard("cleared for takeoff")); assert_eq!(s.m.phase, Phase::Off);
+    let here = std::cell::Cell::new(0); s.roll(|_| { here.set(here.get() + 1); here.get() > 200 }); let (run, e) = s.end(); s.heading = run.heading(e); s.gs = 150.0; for _ in 0..20 { s.fly(0.5) } s.ground = false; s.vs = 2_500.0; for _ in 0..80 { s.fly(0.5) } assert!(s.heard("contact departure goodbye")); assert_eq!(s.m.phase, Phase::Away); s.gs = 280.0;
+    // Led up in steps, towards Geneva, down again, and on to the controllers there.
+    let (mut n, mut t) = (s.said.len(), (s.heading, first)); let mut top = 0.0f64; for _ in 0..3_000 { obey(&mut s, &mut n, &mut t); if s.m.trip.own { let g = common::world::airports().iter().find(|a| a.icao == "LSGG").unwrap(); t.0 = geo::distance_bearing(s.at, (g.lat, g.lon)).1 } s.fly(0.5); top = top.max(s.alt); if s.m.phase == Phase::Free { break } }
+    assert!(s.heard("radar contact climb and maintain") && s.heard("contact approach goodbye"), "{:?} at {:.0} ft", s.m.phase, s.alt); assert!(top > first + 2_000.0, "only {top}"); assert!(!s.said.iter().any(|l| l.text.contains("check your altitude"))); assert!(!s.heard("without clearance")); s.known_words();
 }
 /// The runway airliners land on at Lyon lies beyond the one they start from, so the way to the gate crosses that.
 #[test] fn the_way_over_another_runway_waits_until_it_is_free() {
@@ -54,7 +61,7 @@ fn parked(aircraft: &str, icao: &str, pick: impl Fn(&crate::place::Place, usize)
 }
 /// Flies what it is told: headings and heights from the words themselves.
 fn obey(s: &mut Sim, from: &mut usize, target: &mut (f64, f64)) {
-    for l in &s.said[*from..] { if l.voice == Voice::Pilot { continue } if let Some((_, h)) = l.text.split_once("heading ") { target.0 = h[..3].parse::<f64>().unwrap() - 2.0 } for w in ["descend ", "climb ", "maintain "] { if let Some((_, h)) = l.text.split_once(w) && let Some((h, _)) = h.split_once(" feet") { target.1 = h.replace(',', "").parse().unwrap() } } } *from = s.said.len();
+    for l in &s.said[*from..] { if l.voice == Voice::Pilot { continue } if let Some((_, h)) = l.text.split_once("heading ") { target.0 = h[..3].parse::<f64>().unwrap() - 2.0 } for w in ["descend ", "climb ", "maintain "] { if let Some((_, h)) = l.text.split_once(w) && let Some((h, _)) = h.split_once(" feet") && let Ok(h) = h.replace(',', "").parse() { target.1 = h } } if let Some((_, h)) = l.text.split_once("maintain flight level ") { target.1 = h[..3].trim().parse::<f64>().unwrap() * 100.0 } } *from = s.said.len();
     let turn = (target.0 - s.heading + 540.0).rem_euclid(360.0) - 180.0; s.heading += turn.clamp(-1.5, 1.5); s.vs = (target.1 - s.alt).clamp(-150.0, 150.0) * 10.0;
 }
 /// Down the beam once the line is met.
@@ -86,7 +93,7 @@ fn led_down(s: &mut Sim) { let (mut n, mut t) = (0, (s.heading, s.alt)); s.wait(
     s.gs = 150.0; for _ in 0..20 { s.fly(0.5) } s.ground = false; s.vs = 2_000.0; for _ in 0..120 { s.fly(0.5) } assert_eq!(s.said.iter().filter(|s| s.spoken.contains("departed without clearance")).count(), 1); assert!(s.heard("contact departure"));
 }
 #[test] fn on_the_runway_one_only_has_to_be_ready() {
-    let p = place("LFLL"); let (la, lo, h) = common::world::runway_start(p.a, "17R").unwrap(); let mut s = Sim::new("a320", "LFLL", Start::Runway { airport: "LFLL".into(), runway: "17R".into() }, (la, lo), h, sky()); s.wait(2.0); s.ask("ready"); s.quiet(); assert!(s.heard("runway one seven right cleared for takeoff")); s.ask("again"); s.quiet(); assert!(s.heard("i say again wind")); assert!(!s.heard("without clearance"));
+    let p = place("LFLL"); let (la, lo, h) = common::world::runway_start(p.a, "17R").unwrap(); let mut s = Sim::new("a320", "LFLL", Start::Runway { airport: "LFLL".into(), runway: "17R".into() }, (la, lo), h, sky()); s.wait(2.0); s.ask("ready"); s.quiet(); assert!(s.heard("runway one seven right cleared for takeoff")); s.ask("again"); s.quiet(); assert!(s.heard("i say again fly runway heading")); assert!(!s.heard("without clearance"));
 }
 #[test] fn a_small_aircraft_joins_the_circuit_and_may_change_its_mind_about_the_runway() {
     let p = place("LFLP"); let at = geo::offset(p.a.lat, p.a.lon, 180.0, 12_000.0); let mut s = Sim::new("c172p", "LFLP", Start::Air { lat: at.0, lon: at.1, alt_ft: 3_500.0, heading: 0.0, kt: 95.0 }, at, 0.0, sky()); s.ground = false; s.alt = 3_500.0; s.gs = 95.0; s.wait(2.0); s.ask("inbound0"); s.quiet(); assert!(s.heard("report final"));

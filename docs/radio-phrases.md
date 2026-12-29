@@ -32,6 +32,7 @@ Digits are `zero one two three four five six seven eight nine` (never `niner`), 
    - `{cs} cross runway {rwy}` and `{cs} hold short of runway {rwy}` where the way leads over another runway
 6. `{cs} runway {rwy} approved` / `{cs} unable runway {rwy} expect runway {rwy}`
 7. `{cs} hold position`
+   - Clearances (docs/real-atc.md): `{cs} runway {rwy} climb and maintain {alt}`, small aircraft `{cs} runway {rwy} maintain {alt}`, then `{cs} roger`. Destination, route and squawk are only written, there are no recordings of them.
 
 ## Tower (`Voice::Tower`)
 
@@ -39,7 +40,7 @@ Digits are `zero one two three four five six seven eight nine` (never `niner`), 
 9. `{cs} hold short of runway {rwy} traffic on final` / `... traffic on the runway`
 10. `{cs} runway {rwy} line up and wait`
     - `{cs} hold position` to somebody already on the runway
-11. `{cs} {wind} runway {rwy} cleared for takeoff`
+11. `{cs} {wind} runway {rwy} cleared for takeoff`, to airliners with `fly runway heading climb and maintain {alt}` (or only `climb and maintain {alt}` between mountains) before `{wind}`
 12. `{cs} contact departure goodbye`, after a missed landing `{cs} contact approach`
 13. `{cs} good day continue approach runway {rwy} {wind}`
 14. `{cs} continue approach traffic on the runway`, `{cs} continue approach traffic on final`
@@ -56,7 +57,7 @@ Digits are `zero one two three four five six seven eight nine` (never `niner`), 
 
 Every pattern may have `good day` after `{cs}` when that station speaks for the first time.
 
-23. `{cs} good day radar contact climb {alt}`
+23. `{cs} good day radar contact climb {alt}`; airliners: `radar contact climb and maintain {alt}`, later `climb and maintain {alt}`, `descend and maintain {alt}`, `maintain {alt}`, `turn left|right heading {hdg} climb and maintain {alt}`, `roger`, `unable maintain {alt}`, `contact approach goodbye`, `goodbye`
 24. `{cs} frequency change approved goodbye`
 25. `{cs} good day radar contact {qnh} expect ils|visual approach runway {rwy}`
 26. `{cs} turn left|right heading {hdg}`, `{cs} fly heading {hdg}`, each with or without `descend {alt}`, `climb {alt}` or `maintain {alt}` after it

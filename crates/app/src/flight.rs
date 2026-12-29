@@ -33,7 +33,7 @@ impl Plugin for FlightPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(Land(world::World::open(&sim::cache(), false)))
             .add_systems(OnEnter(Stage::Loading), begin).add_systems(OnEnter(Stage::Menu), leave)
-            .add_systems(Update, (prepare.run_if(in_state(Stage::Loading)), timing.run_if(in_state(Stage::Loading)), (wind, mishap.run_if(common::replay::live), fly).chain().run_if(in_state(Stage::Flying))).in_set(Frame::Fly));
+            .add_systems(Update, (prepare.run_if(in_state(Stage::Loading)), timing.run_if(in_state(Stage::Loading)), (wind, mishap.run_if(common::replay::live), fly, crate::computer::link).chain().run_if(in_state(Stage::Flying))).in_set(Frame::Fly));
     }
 }
 
@@ -85,7 +85,7 @@ fn prepare(world: &mut bevy::prelude::World) {
             if !same {
                 world.remove_non_send::<Aircraft>();
                 match Aircraft::load(&sim::root().join(model.dir), model.set, &sim::fgdata(), Box::new(Wheels(land.clone()))) {
-                    Ok(a) => { for p in a.problems() { warn!("{}: {p}", model.id) } world.insert_non_send(a); world.insert_resource(Loaded(model.id.into())) }
+                    Ok(mut a) => { a.runways(world::airports().iter().flat_map(|f| f.runways.iter().flat_map(move |r| [(0, &r.names.0), (1, &r.names.1)].map(move |(e, n)| (f.icao.as_str(), n.as_str(), r.ends[e].0, r.ends[e].1, r.heading(e), r.length_m(), r.width_m))))); for p in a.problems() { warn!("{}: {p}", model.id) } world.insert_non_send(a); world.insert_resource(Loaded(model.id.into())) }
                     Err(e) => return fail(world, format!("The {} could not be loaded: {e}", model.name)),
                 }
             }

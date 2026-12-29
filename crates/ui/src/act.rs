@@ -30,7 +30,8 @@ pub enum Act {
     /// Goes to look at an airfield from above, starts parked on one of its stands, and goes back to the map.
     Visit(usize), Stand(usize), Leave,
     /// Turns the radio page to a side, and asks for one of its choices.
-    Side(common::radio::Side), Ask(&'static str),
+    Side(common::radio::Side), Ask(&'static str), /// Begins to write something for the radio; opens or closes the flight computer, and one of its keys.
+    Type, Computer, Tap(String),
     /// Goes to work in the tower of this airport, and takes up a flight's strip.
     Control(usize), Pick(u32),
     /// Watches the flight again, and goes back to it; stops and goes on; the speed, the camera by its place in the list, and a video of so many seconds.
@@ -238,6 +239,9 @@ fn one(world: &mut World, act: Act) {
             world.insert_resource(setup); world.insert_resource(weather); world.insert_resource(clock); world.resource_mut::<NextState<Stage>>().set(Stage::Loading);
         },
         Act::Side(s) => world.resource_mut::<common::radio::Radio>().side = s,
+        Act::Type => { let mut t = world.resource_mut::<crate::computer::Typing>(); t.on = true }
+        Act::Computer => { let mut c = world.resource_mut::<common::Computer>(); c.open = !c.open }
+        Act::Tap(k) => { world.write_message(common::Tap(k)); }
         Act::Ask(id) => { world.write_message(common::radio::Ask(id)); }
         Act::Live => { let (land, setup) = (world.get_resource::<Land>().cloned(), world.resource::<Setup>().clone()); world.resource_mut::<Live>().ask(land.as_ref(), &setup) }
         Act::Now => world.resource_mut::<Clock>().0 = live::now(),

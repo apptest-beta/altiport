@@ -45,7 +45,7 @@ pub fn moment(f: &Flight, off: f64, was: Option<Moment>) -> Moment {
 /// How a key is written on its cap.
 fn cap(name: &str) -> String { match name { "Up" => "↑".into(), "Down" => "↓".into(), "Left" => "←".into(), "Right" => "→".into(), n => n.replace("PageUp", "PgUp").replace("PageDown", "PgDn") } }
 /// A list written before the radio came does not know its keys yet.
-pub fn key(b: &Bindings, id: &str) -> Option<String> { b.cap(id).map(cap).or(match id { "Radio" => Some("J".into()), "RadioSide" => Some("Comma".into()), _ => None }) }
+pub fn key(b: &Bindings, id: &str) -> Option<String> { b.cap(id).map(cap).or(match id { "Radio" => Some("J".into()), "RadioSide" => Some("Comma".into()), "Computer" => Some("D".into()), _ => None }) }
 /// What to press for a line. The mouse and, without help, the pedals stand in for keys.
 fn caps(b: &Bindings, s: &Settings, m: Moment, ids: &[&str]) -> Vec<String> {
     let ground = matches!(m, Moment::Parked | Moment::Roll);

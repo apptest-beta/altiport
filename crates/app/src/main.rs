@@ -7,6 +7,7 @@
 //!   altiport --trial            try the replay and its videos with the window hidden (see trial.rs)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #[cfg(windows)] mod crash;
+mod computer;
 mod film;
 mod flight;
 mod pace;

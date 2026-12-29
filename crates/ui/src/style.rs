@@ -47,7 +47,8 @@ pub enum Look { /// A line of the page that opens something.
     Symbol(bool), /// A place on an airfield seen from above; true for the one chosen.
     Pin(bool), /// A line on dark glass.
     Glass, /// Half of a switch on dark glass; true for the one that holds.
-    Half(bool) }
+    Half(bool), /// A key of the flight computer.
+    Key }
 /// Keeps the mouse for itself, so that nothing behind it is clicked.
 #[derive(Component)] pub struct Solid;
 /// A part of a page that the wheel moves.
@@ -86,6 +87,7 @@ pub fn paint(at: Res<crate::input::Pointer>, mut all: Query<(Entity, &Press, &mu
             Look::Choice(true) => MAGENTA,
             Look::Choice(false) => if over { SHADE } else { Color::NONE },
             Look::Symbol(_) => Color::NONE,
+            Look::Key => if down { MAGENTA } else if over { Color::srgb(0.24, 0.27, 0.30) } else { Color::srgb(0.10, 0.115, 0.13) },
             Look::Pin(true) => MAGENTA,
             Look::Pin(false) => if over { Color::srgb(0.98, 0.80, 0.91) } else { PAPER },
         };

@@ -20,7 +20,7 @@ impl Plugin for PilotSeatPlugin {
             .add_systems(OnEnter(Stage::Flying), hands::sit_down)
             .add_systems(Update, (
                 (devices::read, bindings::keep, hands::learn, hands::adopt, hands::sense, (hands::fly, hands::ask).run_if(common::replay::flying), camera::steer).chain().in_set(Frame::Input),
-                camera::place.in_set(Frame::Camera),
+                camera::place.in_set(Frame::Camera), hands::away,
             ));
     }
 }

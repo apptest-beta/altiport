@@ -1,9 +1,11 @@
 //! What the controllers think: where the player's flight stands, what may be asked, what is answered. Nothing here knows the engine, so a whole flight can be run through it in a test.
-use crate::{place::{End, Flow, Need, Place, Plane, Route, Taken, approach_name, flow, has_ground, headwind, name, runway_name, runways, towered, valley}, words::{self, Call, Words, fill}};
+use crate::{place::{End, Flow, Need, Place, Plane, Route, Taken, approach_name, city, flow, has_ground, headwind, name, runway_name, runways, towered, valley}, words::{self, Call, Words, fill}};
 use bevy::math::DVec2;
 use common::{Start, geo, sim::Fault, radio::{Choice, Say, Voice}, world::airports};
 use scenery::taxi::way;
 use std::{collections::{HashSet, VecDeque}, sync::Arc};
+#[path = "clearance.rs"] pub mod clearance;
+use clearance::{FILES, Trip};
 
 const NM: f64 = 1852.0; const FT: f64 = 0.3048;
 /// The weather at the field.
@@ -53,7 +55,8 @@ pub struct Mind {
     /// Seconds until a flight that was put back to its beginning is looked at again; the runway the player rolls off with permission; whether he has landed here; where his stand is, and whether one leaves it only tail first.
     rest: f64, leaving: Option<usize>, came: bool, spot: Option<(f64, f64)>, nosed: bool,
     /// The player has called mayday; seconds to circle, and why; whether the wind has been told on this approach.
-    pub mayday: bool, hold: f64, why: Wait, gust: bool,
+    pub mayday: bool, hold: f64, why: Wait, gust: bool, /// Where the flight is meant to go, what has been agreed about it, and a destination the player has just chosen on the radio.
+    pub plan: common::radio::FlightPlan, pub trip: Trip, pub filed: Option<usize>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)] enum Wait { #[default] Busy, Alarm, Wind, Asked }
 /// How somebody says where he is: north, east, south or west of the field.
@@ -64,7 +67,7 @@ impl Mind {
     /// `takeoff_m` is what the aircraft needs at sea level.
     pub fn new(call: Call, airliner: bool, takeoff_m: f64) -> Self {
         Self { call, airliner, need: if airliner { (takeoff_m * 1.05, 1_600.0) } else { (takeoff_m * 1.4, takeoff_m * 1.2) }, phase: Phase::Parked, place: None, wants: None, runway: None, route: None, allowed: 0.0, along: 0.0, push: false, face: None, stand: None, pushed: false, qnh_known: false, queue: default(), quiet: 0.0, last: None, known: default(), menu: false, near: vec![], pending: None, chosen: None,
-            told: default(), reason: None, leg: None, side: 0.0, since: 0.0, patience: 0, again: false, handed: false, welcomed: false, astray: 0.0, climbing: 0.0, air: false, fresh: true, was: None, tick: 0.0, flow: None, voice: Voice::Ground, rest: 0.0, leaving: None, came: false, spot: None, nosed: false, mayday: false, hold: 0.0, why: Wait::Busy, gust: false }
+            told: default(), reason: None, leg: None, side: 0.0, since: 0.0, patience: 0, again: false, handed: false, welcomed: false, astray: 0.0, climbing: 0.0, air: false, fresh: true, was: None, tick: 0.0, flow: None, voice: Voice::Ground, rest: 0.0, leaving: None, came: false, spot: None, nosed: false, mayday: false, hold: 0.0, why: Wait::Busy, gust: false, plan: default(), trip: default(), filed: None }
     }
     fn need(&self, landing: bool) -> Need { Need { airliner: self.airliner, long_m: if landing { self.need.1 } else { self.need.0 } } }
     pub fn controlled(&self) -> bool { !self.fresh && self.place.as_ref().is_some_and(|p| towered(p.a)) && self.phase != Phase::Free }
@@ -79,7 +82,7 @@ impl Mind {
     #[cfg(test)] pub fn look(&mut self, _: &Seen) { self.was = None }
     fn office(&self, v: Voice, number: bool) -> String {
         let Some(p) = &self.place else { return String::new() }; let a = p.a; if !towered(a) { return format!("{} Traffic", name(a)) }
-        match v { Voice::Information => format!("{} Information", name(a)), Voice::Ground => format!("{} Ground", name(a)), Voice::Approach => format!("{} {}", approach_name(a), if matches!(self.phase, Phase::Climb | Phase::Away) && !self.again { "Departure" } else { "Approach" }), _ if number => format!("{} Tower {:.3}", name(a), a.frequency), _ => format!("{} Tower", name(a)) }
+        match v { Voice::Information => format!("{} Information", name(a)), Voice::Ground => format!("{} {}", name(a), if self.trip.delivery { "Delivery" } else { "Ground" }), Voice::Approach if self.trip.centre.is_some() => self.trip.centre.unwrap_or_default().into(), Voice::Approach => format!("{} {}", approach_name(a), if matches!(self.phase, Phase::Climb | Phase::Away) && !self.again { "Departure" } else { "Approach" }), _ if number => format!("{} Tower {:.3}", name(a), a.frequency), _ => format!("{} Tower", name(a)) }
     }
     /// The one who speaks to aircraft on the ground here.
     fn floor(&self) -> Voice { if self.place.as_ref().is_some_and(|p| has_ground(p.a)) { Voice::Ground } else { Voice::Tower } }
@@ -94,10 +97,10 @@ impl Mind {
         let first = !self.known(v); let cs = self.cs(v); let asked = pilot.is_some();
         if let Some(w) = pilot { let hail = Words::new(self.office(v, false), ""); let w = fill(if first { "{s}, {cs}, {w}" } else { "{w}, {cs}" }, &[("s", &hail), ("cs", &cs), ("w", &w)]); self.put(0.3, Voice::Pilot, Words::new(w.text, ""), None) }
         let said = fill(if first { "{cs}, good day, {a}" } else { "{cs}, {a}" }, &[("cs", &cs), ("a", &answer)]);
-        let (keep, own) = (answer.clone(), cs); self.put(if asked { 1.3 } else { 0.0 }, v, said, Some(Box::new(move |m| { m.last = Some((v, own, keep)); if let Some(p) = &m.place { let k = p.k; m.known.insert((k, v)); } m.voice = v; then(m) })));
+        let (keep, own) = (answer.clone(), cs); self.put(if asked { 1.3 } else { 0.0 }, v, said, Some(Box::new(move |m| { m.last = Some((v, own, keep)); m.trip.pace = 0.0; if let Some(p) = &m.place { let k = p.k; m.known.insert((k, v)); } m.voice = v; then(m) })));
         if back { let w = fill("{a}, {cs}", &[("a", &Words::new(read_back(&answer.text), "")), ("cs", &self.call.short)]); self.put(0.8, Voice::Pilot, Words::new(w.text, ""), None) }
     }
-    fn go(&mut self, p: Phase) { if self.phase != p { self.phase = p; self.since = 0.0; self.reason = None; self.menu = false } }
+    fn go(&mut self, p: Phase) { if self.phase != p { self.phase = p; self.since = 0.0; self.reason = None; self.menu = false; self.trip.filing = false; if p != Phase::Parked { self.trip.delivery = false } } }
     fn best(&self, seen: &Seen, landing: bool) -> Option<End> { let p = self.place.as_ref()?; runways(p.a, (seen.sky.wind.0, seen.sky.wind.1), self.need(landing), landing, self.flow).first().copied() }
     /// Miles before the start of the runway in use, and to the right of its line.
     fn before(&self, seen: &Seen) -> Option<(f64, f64)> { let p = self.place.as_ref()?; let (d, r) = p.before(self.runway?, p.local(seen.at)); Some((d / NM, r / NM)) }
@@ -112,12 +115,12 @@ impl Mind {
     pub fn restart(&mut self) { self.fresh = true; self.rest = 0.4; self.tick = 0.0; self.queue.clear(); self.quiet = 0.0; (self.push, self.face, self.pending, self.was) = (false, None, None, None); self.set_route(None) }
     /// The flight begins, or has been put back to where it began.
     fn begin(&mut self, seen: &Seen, start: &Start) {
-        let Some(p) = self.place.clone().filter(|p| self.wants == Some(p.k)) else { return }; self.fresh = false; (self.leaving, self.came) = default(); (self.mayday, self.hold, self.gust) = default(); self.queue.clear(); self.quiet = 0.0; self.known.clear(); self.reason = None; (self.last, self.told, self.route, self.leg, self.runway) = (None, default(), None, None, None); (self.push, self.pushed, self.again, self.handed, self.welcomed, self.qnh_known, self.menu) = default(); self.face = None; self.pending = None; self.side = 0.0; self.patience = 0; self.air = !seen.on_ground;
+        let Some(p) = self.place.clone().filter(|p| self.wants == Some(p.k)) else { return }; self.fresh = false; (self.leaving, self.came) = default(); (self.mayday, self.hold, self.gust) = default(); self.trip = default(); self.filed = None; self.queue.clear(); self.quiet = 0.0; self.known.clear(); self.reason = None; (self.last, self.told, self.route, self.leg, self.runway) = (None, default(), None, None, None); (self.push, self.pushed, self.again, self.handed, self.welcomed, self.qnh_known, self.menu) = default(); self.face = None; self.pending = None; self.side = 0.0; self.patience = 0; self.air = !seen.on_ground;
         self.chosen = match start { Start::Runway { airport, runway } | Start::Final { airport, runway, .. } => Some((airport.clone(), runway.clone())), _ => None }; let picked = self.picked(&p.a.icao); self.flow = flow(p.a, picked.as_deref(), seen.sky.aloft.0, seen.sky.aloft.1);
         let named = |n: &str| p.a.runways.iter().enumerate().find_map(|(l, r)| if r.names.0 == n { Some((l, 0)) } else if r.names.1 == n { Some((l, 1)) } else { None });
         if seen.on_ground {
             let at = p.local(seen.at); self.voice = self.floor(); self.sit(p.stand_at(at));
-            if let Some(l) = p.on_runway(at) { let e = named(picked.as_deref().unwrap_or("")).filter(|e| e.0 == l).unwrap_or_else(|| { let h = p.a.runways[l].heading(0); (l, ((seen.heading - h).to_radians().cos() < 0.0) as usize) }); self.runway = Some(e); self.voice = Voice::Tower; self.phase = Phase::Lined(false) } else { self.phase = Phase::Parked }
+            if let Some(l) = p.on_runway(at) { let e = named(picked.as_deref().unwrap_or("")).filter(|e| e.0 == l).unwrap_or_else(|| { let h = p.a.runways[l].heading(0); (l, ((seen.heading - h).to_radians().cos() < 0.0) as usize) }); self.runway = Some(e); self.voice = Voice::Tower; self.phase = Phase::Lined(false) } else { self.phase = Phase::Parked; self.trip.delivery = self.airliner && has_ground(p.a) }
         } else if let Start::Final { runway, nm, .. } = start && let Some(e) = named(runway) && towered(p.a) { self.runway = Some(e); self.voice = if self.airliner && *nm > 5.0 { Voice::Approach } else { Voice::Tower }; self.phase = Phase::Final } else { self.phase = Phase::Free }
         self.since = 0.0;
     }
@@ -126,7 +129,8 @@ impl Mind {
     pub fn step(&mut self, seen: &Seen, start: &Start) -> Vec<Say> {
         if self.was.is_some_and(|w| geo::distance_bearing(w, seen.at).0 > 600.0) { self.restart() } self.was = Some(seen.at); if self.rest > 0.0 { self.rest -= seen.dt; return vec![] }
         self.tick -= seen.dt; if self.tick <= 0.0 { self.tick = 1.0; self.look_round(seen, start) }
-        if self.fresh { self.begin(seen, start); if self.fresh { return vec![] } } self.since += seen.dt;
+        if self.fresh { self.begin(seen, start); if self.fresh { return vec![] } } self.since += seen.dt; self.trip.pace += seen.dt;
+        if self.air && matches!(self.phase, Phase::Climb | Phase::Away) && self.trip.level > 0.0 { let off = if self.trip.down { self.trip.level - seen.alt_ft } else { seen.alt_ft - self.trip.level }; self.trip.bust = if off > 400.0 || self.trip.bust < 0.0 { self.trip.bust + seen.dt } else { 0.0 } }
         let mut out = vec![]; self.quiet -= seen.dt;
         if self.quiet <= 0.0 && let Some(first) = self.queue.front_mut() { first.pause -= seen.dt; if first.pause <= 0.0 { let i = self.queue.pop_front().unwrap(); self.quiet = if i.voice == Voice::Information { 4.0 } else { i.words.seconds() }; let station = if i.voice == Voice::Pilot { self.call.short.text.clone() } else { self.office(i.voice, false) }; if let Some(t) = i.then { t(self) } out.push(Say { voice: i.voice, station, text: words::big(&i.words.text), spoken: i.words.spoken }) } }
         self.watch(seen); if self.queue.is_empty() && self.quiet <= 0.0 { self.decide(seen) }
@@ -135,7 +139,7 @@ impl Mind {
     /// Which fields are near, and which one's taxiways are needed.
     fn look_round(&mut self, seen: &Seen, start: &Start) {
         let mut all: Vec<(usize, f64)> = airports().iter().enumerate().map(|(k, a)| (k, geo::distance_bearing(seen.at, (a.lat, a.lon)).0)).collect(); all.sort_by(|a, b| a.1.total_cmp(&b.1));
-        let fits = |k: usize| airports()[k].runways.iter().any(|r| r.length_m() >= self.need.1 && (!self.airliner || r.width_m >= 30.0 && r.surface == common::world::Surface::Asphalt)); self.near = all.iter().copied().filter(|&(k, d)| d < 100_000.0 && towered(&airports()[k]) && fits(k)).take(3).collect();
+        self.near = all.iter().copied().filter(|&(k, d)| d < 100_000.0 && towered(&airports()[k]) && self.fits(k)).take(3).collect();
         let here = if self.fresh && let Start::Final { airport, .. } | Start::Runway { airport, .. } | Start::Stand { airport, .. } = start { airports().iter().position(|a| a.icao == *airport) } else { all.first().map(|a| a.0) };
         if let Some(k) = self.pending { self.wants = Some(k) } else if self.fresh || self.phase == Phase::Free && self.queue.is_empty() { self.wants = here }
         // Landed or carried somewhere else.
@@ -160,7 +164,7 @@ impl Mind {
         if seen.on_ground && self.air {
             self.air = false; let allowed = self.phase == Phase::Land(true) || self.mayday; self.gust = false; let there = p.a.near(seen.at.0, seen.at.1);
             if there { if let Some(l) = over && self.runway.is_none_or(|e| e.0 != l) { self.runway = Some((l, ((seen.heading - p.a.runways[l].heading(0)).to_radians().cos() < 0.0) as usize)) }
-                self.queue.clear(); self.welcomed = false; self.came = true; self.go(Phase::Rolled); self.voice = Voice::Tower; self.pending = None;
+                self.queue.clear(); self.trip = default(); self.welcomed = false; self.came = true; self.go(Phase::Rolled); self.voice = Voice::Tower; self.pending = None;
                 if control && !allowed && over.is_some() && !self.told.landed { self.told.landed = true; self.welcomed = !has_ground(p.a); self.talk(Voice::Tower, None, plain("you landed without clearance, vacate the runway"), false, |_| {}) } }
         }
         if control && seen.on_ground && seen.gs_kt > 2.0 && !self.told.entered && let Some(l) = over && self.leaving != Some(l) && matches!(self.phase, Phase::Parked | Phase::Push | Phase::Out | Phase::Waiting | Phase::In) {
@@ -186,7 +190,7 @@ impl Mind {
                     let w = fill("hold short of runway {r}, contact tower {f}", &[("r", &self.rwy()), ("f", &words::frequency(Some(p.a.frequency)))]); self.talk(Voice::Ground, None, w, true, |m| { m.handed = true; m.voice = Voice::Tower });
                 }
                 if self.phase == Phase::In && let Some(s) = self.spot { let to = p.local(s);
-                    if at.distance(to) < 16.0 && seen.gs_kt < 1.0 { self.came = false; self.set_route(None); self.runway = None; self.pushed = false; self.known.clear(); self.qnh_known = false; self.go(Phase::Parked) }
+                    if at.distance(to) < 16.0 && seen.gs_kt < 1.0 { self.came = false; self.set_route(None); self.runway = None; self.pushed = false; self.known.clear(); self.qnh_known = false; self.go(Phase::Parked); self.trip.delivery = self.airliner && has_ground(p.a) }
                     else if at.distance(to) > 60.0 && seen.planes.iter().any(|o| o.on_ground && p.local(o.at).distance(to) < if self.airliner { 33.0 } else { 16.0 }) { self.home(seen, &p, None) } }
             }
             Phase::Waiting => { let near = self.to_line().is_none_or(|d| d < 160.0); self.cross(seen, &p); if near { self.depart(seen, &p, None) } }
@@ -194,10 +198,11 @@ impl Mind {
             Phase::Climb if self.air && (self.airliner || self.again) => {
                 if self.airliner && seen.agl_ft > 1_500.0 {
                     if self.again { self.talk(Voice::Tower, None, plain("contact approach"), true, |m| { m.voice = Voice::Approach; m.go(Phase::Free) }); self.pending = Some(p.k) }
-                    else { self.talk(Voice::Tower, None, plain("contact departure, goodbye"), true, |m| { m.voice = Voice::Approach; m.go(Phase::Away) }); let now = words::height(seen.alt_ft); self.talk(Voice::Approach, Some(fill("passing {h}", &[("h", &now)])), fill("radar contact, climb {h}", &[("h", &words::height(16_000.0))]), true, |_| {}) }
+                    else { self.talk(Voice::Tower, None, plain("contact departure, goodbye"), true, |m| { m.voice = Voice::Approach; m.go(Phase::Away) }); self.departed(seen) }
                 } else if !self.airliner && seen.agl_ft > 600.0 { self.join(seen, &p, None) }
             }
-            Phase::Away | Phase::Climb if self.air => if geo::distance_bearing(seen.at, (p.a.lat, p.a.lon)).0 > if self.airliner { 46_000.0 } else { 20_000.0 } { let v = self.voice; self.talk(v, None, plain("frequency change approved, goodbye"), false, |m| m.go(Phase::Free)); let w = fill("goodbye, {cs}", &[("cs", &self.call.short)]); self.put(0.8, Voice::Pilot, Words::new(w.text, ""), None) }
+            Phase::Away if self.air && self.airliner => self.outbound(seen, &p),
+            Phase::Away | Phase::Climb if self.air => if geo::distance_bearing(seen.at, (p.a.lat, p.a.lon)).0 > if self.airliner { 46_000.0 } else { 20_000.0 } { self.farewell() }
             Phase::Led => if seen.alarm && !self.mayday && self.before(seen).is_none_or(|b| b.0 > 6.0) { self.stack(seen, Wait::Alarm, None) } else { self.lead_on(seen, &p) },
             Phase::Hold => {
                 let ready = match self.why { Wait::Alarm => !seen.alarm && self.since > 45.0, Wait::Wind => seen.sky.wind.2 < 40.0, _ => self.since > self.hold && !seen.alarm };
@@ -253,7 +258,7 @@ impl Mind {
     }
     /// The whole way is open, onto the runway.
     fn open(&mut self) { self.allowed = self.route.as_ref().map_or(0.0, |r| r.total) }
-    fn clear_off(&mut self, seen: &Seen, asked: Option<Words>) { let w = fill("{w}, runway {r}, cleared for take-off", &[("w", &Self::wind(seen)), ("r", &self.rwy())]); self.talk(Voice::Tower, asked, w, true, |m| { m.open(); m.go(Phase::Off) }) }
+    fn clear_off(&mut self, seen: &Seen, asked: Option<Words>) { let mut w = fill("{w}, runway {r}, cleared for take-off", &[("w", &Self::wind(seen)), ("r", &self.rwy())]); if let Some(f) = self.first(seen) { w = fill("{f}, {w}", &[("f", &f), ("w", &w)]) } self.talk(Voice::Tower, asked, w, true, |m| { m.open(); m.go(Phase::Off) }) }
     /// The first call of somebody who wants to land.
     fn arrive(&mut self, seen: &Seen) {
         let Some(p) = self.place.clone() else { return }; self.runway = self.best(seen, true); (self.leg, self.patience, self.side, self.handed) = (None, 0, 0.0, false); let Some(e) = self.runway else { return };
@@ -339,6 +344,7 @@ impl Mind {
         if self.fresh || self.talking() || self.pending.is_some() { return out } let r = self.rwy().text;
         if self.air && !self.mayday && (towered(p.a) && self.phase != Phase::Free || !self.near.is_empty()) && !seen.faults.is_empty() { add("mayday", format!("Mayday: {}", Self::distress(seen))) }
         if self.menu { for (i, e) in self.others(seen).into_iter().enumerate().take(8) { add(RUNWAYS[i], format!("Runway {}", runway_name(p.a, e))) } add("back", "Back".into()); return out }
+        if self.trip.filing { for (i, (k, d)) in self.reachable().into_iter().enumerate() { add(FILES[i], format!("{} to {} ({:.0} nm)", if self.airliner { "Flight plan" } else { "Fly" }, city(&airports()[k]), d / NM)) } add("back", "Back".into()); return out }
         if !towered(p.a) || self.phase == Phase::Free {
             let near = geo::distance_bearing(seen.at, (p.a.lat, p.a.lon)).0; let alone = !towered(p.a) && near < 25_000.0; let best = self.runway.or_else(|| self.best(seen, self.air)).map_or(String::new(), |e| runway_name(p.a, e).to_string());
             if alone && !self.air { if self.phase == Phase::Vacated { add("say_vacated", "Say that the runway is free".into()) } add("say_taxi", "Say that you taxi out".into()); add("say_off", format!("Say that you take off on runway {best}")); }
@@ -347,12 +353,12 @@ impl Mind {
             return out
         }
         match self.phase {
-            Phase::Parked => { if self.wants_push() { add("push", "Request start-up and push back".into()) } add("taxi", "Request taxi".into()) }
+            Phase::Parked => { if self.trip.squawk.is_none() && !self.came { if let Some(k) = self.goal() { add("clearance", format!("Request {} to {}", if self.airliner { "clearance" } else { "VFR departure" }, city(&airports()[k]))) } add("file", if self.goal().is_some() { "Change the destination ..." } else { "File a flight plan ..." }.into()) } if self.wants_push() { add("push", "Request start-up and push back".into()) } add("taxi", "Request taxi".into()) }
             Phase::Push => { add("taxi", "Request taxi".into()); add("cancel", "Cancel the push back".into()) }
             Phase::Out => { add("ready", format!("Ready for departure, runway {r}")); add("stand", "Request return to a stand".into()) }
             Phase::Waiting | Phase::Lined(true) | Phase::Off => if !self.air { add("cancel", "Cancel the departure".into()) },
             Phase::Lined(false) => { add("ready", format!("Ready for departure, runway {r}")); add("stand", "Request taxi to a stand".into()) }
-            Phase::Climb | Phase::Away => { add("return", "Request return for landing".into()); add("leave", "Leave the frequency".into()) }
+            Phase::Climb | Phase::Away => { if self.phase == Phase::Away && self.airliner { if let Some(k) = self.goal() { add("direct", format!("Request direct {}", city(&airports()[k]))); add("higher", "Request higher".into()); add("lower", "Request lower".into()) } } add("return", "Request return for landing".into()); add("leave", "Leave the frequency".into()) }
             Phase::Led => { add("cancel", "Cancel the approach".into()); add("hold", "Request to hold".into()) }
             Phase::Hold => { add("enough", "Request approach now".into()); add("cancel", "Cancel the approach".into()) }
             Phase::Final => { add("final", format!("Report final, runway {r}")); add("around", "Going around".into()); add("cancel", "Cancel the approach".into()) }
@@ -384,11 +390,14 @@ impl Mind {
         if let Some(i) = INBOUND.iter().position(|x| *x == id) { if let Some(n) = self.near.get(i) { self.pending = Some(n.0); self.wants = Some(n.0) } return }
         if let Some(i) = DIVERT.iter().position(|x| *x == id) { let Some(&(k, _)) = self.near.get(i) else { return }; let a = &airports()[k]; let (d, h) = geo::distance_bearing(seen.at, (a.lat, a.lon)); let by = (h - seen.heading + 540.0).rem_euclid(360.0) - 180.0; let turn = if by.abs() < 8.0 { "fly" } else if by < 0.0 { "turn left" } else { "turn right" }; let v = self.voice;
             let w = Words::new(format!("roger, {turn} heading {}, {:.0} miles to {}, they expect you, goodbye", words::heading(h + seen.variation).text, d / NM, name(a)), ""); return self.talk(v, Some(Words::new(format!("request diversion to {}", name(a)), "")), w, true, move |m| { m.pending = Some(k); m.wants = Some(k); m.go(Phase::Free) }) }
+        if let Some(i) = FILES.iter().position(|x| *x == id) { let Some(&(k, _)) = self.reachable().get(i) else { return }; self.plan = clearance::file(p.a, &airports()[k], self.airliner, self.plan.filed + 1); self.filed = Some(k); self.trip.filing = false; return self.clear(seen, &p) }
+        if matches!(id, "push" | "taxi") && self.nag(id == "taxi") { return }
         match id {
+            "clearance" => self.clear(seen, &p), "file" => self.trip.filing = true, "direct" | "higher" | "lower" => self.wish(id, seen),
             "mayday" => if self.phase == Phase::Free || !towered(p.a) { self.mayday = true; if let Some(n) = self.near.first() { self.pending = Some(n.0); self.wants = Some(n.0) } } else { self.help(seen) },
             "hold" => self.stack(seen, Wait::Asked, Some(plain("request to hold for a few minutes"))),
             "enough" => { let call = plain("request approach"); if seen.alarm { let v = self.voice; self.talk(v, Some(call), Words::new("negative, emergency in progress, you are number two, continue holding", ""), true, |_| {}) } else { self.release(seen, &p, Some(call)) } }
-            "other" => self.menu = true, "back" => self.menu = false,
+            "other" => self.menu = true, "back" => { self.menu = false; self.trip.filing = false }
             "atis" => { let w = report(seen, &words::runway(self.runway.or_else(|| self.best(seen, self.air)).map_or("", |e| runway_name(p.a, e))), name(p.a)); self.put(0.4, Voice::Information, w, None) }
             "again" => if let Some((v, cs, rest)) = self.last.clone() { self.put(0.2, Voice::Pilot, Words::new(fill("say again, {cs}", &[("cs", &self.call.short)]).text, ""), None); self.put(1.0, v, fill("{cs}, I say again, {a}", &[("cs", &cs), ("a", &rest)]), None) },
             "push" => {
@@ -411,6 +420,8 @@ impl Mind {
             _ => if let Some(w) = self.alone(id, seen, &p) { let text = format!("{} Traffic, {}, {w}", name(p.a), self.call.long.text); self.put(0.2, Voice::Pilot, Words::new(text, ""), None) }
         }
     }
+    /// Something was typed that no controller could make sense of.
+    pub fn puzzled(&mut self, text: &str) { if !self.controlled() || self.talking() { return } let v = self.voice; self.talk(v, Some(Words::new(text.trim(), "")), plain("say again"), false, |_| {}) }
     /// Calls on the common frequency, which nobody answers.
     fn alone(&self, id: &str, seen: &Seen, p: &Place) -> Option<String> {
         let e = self.runway.or_else(|| self.best(seen, self.air))?; let r = runway_name(p.a, e); let (d, q) = miles((p.a.lat, p.a.lon), seen.at); let h = words::height((seen.alt_ft / 100.0).round() * 100.0).text; let side = if p.before(e, p.local(seen.at)).1 < 0.0 { "left" } else { "right" };

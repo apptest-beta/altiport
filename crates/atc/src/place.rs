@@ -24,6 +24,8 @@ pub fn towered(a: &Airport) -> bool { TOWERS.iter().any(|t| t.0 == a.icao) }
 fn office(a: &Airport) -> Option<&'static (&'static str, &'static str, bool, &'static str)> { TOWERS.iter().find(|t| t.0 == a.icao) }
 /// The name used on the radio.
 pub fn name(a: &Airport) -> &str { office(a).map_or_else(|| match a.icao.as_str() { "LFLE" => "Challes", "LFHU" => "Alpe d'Huez", "LFTZ" => "La Môle", "LFEY" => "Île d'Yeu", "LESB" => "Son Bonet", _ => a.name.split(' ').next().unwrap_or(&a.name) }, |t| t.1) }
+/// The name of a destination: the city where the radio only knows the field, as in "Rome Fiumicino" or "Copenhagen".
+pub fn city(a: &Airport) -> &str { if a.name.starts_with(name(a)) || office(a).is_none() || a.icao.starts_with("LS") { name(a) } else { &a.name } }
 pub fn approach_name(a: &Airport) -> &str { office(a).map_or(name(a), |t| t.3) }
 pub fn has_ground(a: &Airport) -> bool { office(a).is_some_and(|t| t.2) }
 pub fn valley(a: &Airport) -> bool { VALLEYS.contains(&a.icao.as_str()) }

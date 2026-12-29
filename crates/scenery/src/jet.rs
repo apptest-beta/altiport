@@ -203,6 +203,8 @@ impl Field {
     pub fn sign(&self) -> f64 { self.sign }
     /// The runway for landing, and which way.
     pub fn landing(&self) -> (usize, f64) { (self.land, self.sign) }
+    /// The one everybody starts from.
+    pub fn starting(&self) -> (usize, f64) { (self.start, self.sign) }
     /// Somebody takes over the tower: whoever is already on the way goes on.
     pub fn command(&mut self) { if self.strict { return } self.strict = true; for j in &mut self.jets { match &j.leg { Leg::Final { left, .. } if *left < 6_000.0 => j.told(Permit::Land), Leg::Taxi { .. } | Leg::Roll { .. } => j.told(Permit::Taxi), Leg::TakeOff { .. } => j.told(Permit::TakeOff), _ => {} } } }
     #[allow(clippy::too_many_arguments)]

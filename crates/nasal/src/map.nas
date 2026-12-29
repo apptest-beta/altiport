@@ -51,7 +51,10 @@ canvas._map = {
     },
     getLayer: func(name) { return me["layers"] == nil ? nil : me.layers[name] },
     # Called with hdg, range and alt as named values around it.
-    setPos: func { me._lat = arg[0]; me._lon = arg[1]; if (hdg != nil) me._hdg = hdg; if (range != nil) me._range = range; me._cos = math.cos(me._lat * D); me._turn = [math.cos(me._hdg * D), math.sin(me._hdg * D)]; me._scale = 60 * 700 / me._range; if (me["layers"] != nil) foreach (var k; keys(me.layers)) if (size(me.layers[k].list) and me.layers[k].group.getVisible()) me.layers[k].place(); return me },
+    setPos: func { me._lat = arg[0]; me._lon = arg[1]; if (hdg != nil) me._hdg = hdg; if (range != nil) me._range = range; me._cos = math.cos(me._lat * D); me._turn = [math.cos(me._hdg * D), math.sin(me._hdg * D)]; me._scale = 60 * 700 / me._range;
+        # A new route, the next leg of it, or the autopilot taking it up: the line, its points and runways are looked up again.
+        var plan = ""; foreach (var k; ["/autopilot/route-manager/version", "/autopilot/route-manager/current-wp", "/it-autoflight/output/lat"]) { var v = getprop(k); plan = plan ~ (v == nil ? "-" : v) ~ "|" } if (me["layers"] != nil and me["_plan"] != plan) { me._plan = plan; foreach (var k; ["RTE", "WPT-airbus", "RWY-profile"]) if (me.layers[k] != nil) me.layers[k].update() }
+        if (me["layers"] != nil) foreach (var k; keys(me.layers)) if (size(me.layers[k].list) and me.layers[k].group.getVisible()) me.layers[k].place(); return me },
     _screen: func(lat, lon) { var (n, e) = [(lat - me._lat) * me._scale, (lon - me._lon) * me._cos * me._scale]; return [e * me._turn[0] - n * me._turn[1], -(n * me._turn[0] + e * me._turn[1])] },
     update: func(test = nil) { if (me["layers"] != nil) foreach (var k; keys(me.layers)) if (test == nil or test(me.layers[k])) me.layers[k].update(); return me },
 };

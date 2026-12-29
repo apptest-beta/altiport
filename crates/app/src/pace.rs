@@ -37,6 +37,7 @@ pub fn add(app: &mut App) {
         ("valley chase", Start::Final { airport: "LFLJ".into(), runway: "22".into(), nm: 1.0 }, ViewKind::Chase),
         ("annecy cockpit", Start::Air { lat: 45.83, lon: 6.21, alt_ft: 5_500.0, heading: 340.0, kt: 100.0 }, ViewKind::Cockpit),
         ("lyon runway", Start::Runway { airport: "LFLL".into(), runway: "35L".into() }, ViewKind::Cockpit),
+        ("frankfurt stand", Start::Stand { airport: "EDDF".into(), stand: 0 }, ViewKind::Orbit),
         ("lyon above", Start::Air { lat: 45.7100, lon: 5.0860, alt_ft: 1_700.0, heading: 345.0, kt: 95.0 }, ViewKind::Chase),
     ] }.into_iter().filter(|p| p.0.contains(&only)).collect();
     crate::sample::start(); time_renderer(app);

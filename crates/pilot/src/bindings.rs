@@ -99,6 +99,7 @@ actions! {
     KeyList, "List of keys", "On screen", [0 KeyK];
     Radio, "Radio and ground crew", "On screen", [0 KeyJ];
     RadioSide, "Radio: tower or ground crew", "On screen", [0 Comma];
+    Computer, "Flight computer (airliner)", "On screen", [0 KeyD];
     PhotoMode, "Photo mode", "On screen", [0 F10];
     NextView, "Next view", "Views", [0 KeyV];
     PreviousView, "Previous view", "Views", [2 KeyV];

@@ -44,6 +44,8 @@ fn meant(c: &Controls, key: KeyCode, mods: u8, drone: bool) -> Vec<Action> {
     hits(false, mods)
 }
 
+/// Tells the interface when the letters steer the free camera.
+pub(crate) fn away(cameras: Res<Cameras>, computer: Option<ResMut<common::Computer>>) { let on = cameras.view == ViewKind::Drone; if let Some(mut c) = computer && c.away != on { c.away = on } }
 /// Which of the radio's choices a key of the number row stands for, from 0.
 fn choice(key: KeyCode) -> Option<usize> { use KeyCode::*; [Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9].iter().position(|k| *k == key) }
 /// Finds out which actions are held. Text boxes and menus over a paused flight keep their keys to themselves. While the radio's page is open the number row picks from it.
@@ -312,8 +314,8 @@ mod tests {
             (KeyCode::Digit1, Action::ViewCockpit), (KeyCode::Digit2, Action::ViewChase), (KeyCode::Digit3, Action::ViewEngineLeft), (KeyCode::Digit4, Action::ViewEngineRight), (KeyCode::Digit5, Action::ViewWingLeft), (KeyCode::Digit6, Action::ViewWingRight), (KeyCode::Digit7, Action::ViewGear), (KeyCode::Digit8, Action::ViewOrbit), (KeyCode::Digit9, Action::ViewFlyBy)] {
             press(&mut app, k); step(&mut app, 1); let i = app.world().resource::<Input>(); assert!(i.held(a) && i.held.len() == 1, "{k:?} gives {:?}", i.held); release(&mut app, k); step(&mut app, 1);
         }
-        // D does nothing at all but in the free camera.
-        asked(&mut app); press(&mut app, KeyCode::KeyD); step(&mut app, 30); assert!(app.world().resource::<Input>().held.is_empty() && asked(&mut app).is_empty()); release(&mut app, KeyCode::KeyD); step(&mut app, 1);
+        // D opens the flight computer and does nothing to the aircraft.
+        asked(&mut app); press(&mut app, KeyCode::KeyD); step(&mut app, 30); let i = app.world().resource::<Input>(); assert!(i.held(Action::Computer) && i.held.len() == 1 && asked(&mut app).is_empty()); release(&mut app, KeyCode::KeyD); step(&mut app, 1);
         asked(&mut app); press(&mut app, KeyCode::KeyQ); press(&mut app, KeyCode::KeyW); step(&mut app, 30);
         assert!(pilot(&app).roll < 0.0); assert!(asked(&mut app).iter().all(|c| matches!(c, Command::Throttle(v) if *v > 0.0)), "turning does not touch anything else");
     }

@@ -424,7 +424,9 @@ mod tests {
         let w = World::open(&sim::cache(), false); let a = airports().iter().find(|a| a.icao == icao).unwrap(); let t = tiles(a);
         let (h, p): (Vec<_>, Vec<_>) = t.iter().map(|&t| (w.heights(t, 0.0), w.photo(t, 1, 0.0))).unzip();
         fn wait<T>(j: Vec<common::world::Job<T>>) -> Vec<Arc<T>> { j.iter().map(|j| loop { if let Some(r) = j.poll() { break r.unwrap() } std::thread::sleep(std::time::Duration::from_millis(5)) }).collect() }
-        let (h, p) = (wait(h), wait(p)); let begun = std::time::Instant::now(); let m = build(a, h, &p);
+        // The photos of an airport nobody has been to are not stored yet: grey ground will do, its shape is what counts.
+        let p: Vec<_> = p.iter().zip(&t).map(|(j, &tile)| loop { match j.poll() { Some(Ok(r)) => break r, Some(Err(e)) if e.contains(::world::BROKEN) => { println!("{icao}: no photo of {tile:?}"); break Arc::new(::world::Photo { tile, size: 512, rgba: vec![128; 512 * 512 * 4] }) } Some(Err(e)) => panic!("{e}"), None => std::thread::sleep(std::time::Duration::from_millis(5)) } }).collect();
+        let h = wait(h); let begun = std::time::Instant::now(); let m = build(a, h, &p);
         println!("{icao}: {} tiles, {} ground, {} lamp and {} post triangles, {:.0} ms", t.len(), m.ground.tri.len() / 3, m.lamps.tri.len() / 3, m.posts.tri.len() / 3, begun.elapsed().as_secs_f64() * 1000.0); (a, m)
     }
     /// Needs the network the first time.

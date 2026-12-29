@@ -31,5 +31,6 @@ impl Fonts {
         if let Some(f) = self.0.1.borrow().get(name) { return f.clone() }
         let f = self.0.0.iter().map(|d| d.join(name)).find(|p| p.is_file()).and_then(|p| Font::new(std::fs::read(p).ok()?)).map(Arc::new); self.0.1.borrow_mut().insert(name.into(), f.clone()); f
     }
-    pub fn plain(&self) -> Option<Arc<Font>> { self.get("LiberationFonts/LiberationSans-Regular.ttf") }
+    /// For a typeface that is not there: the usual one, or the next best that is.
+    pub fn plain(&self) -> Option<Arc<Font>> { ["LiberationFonts/LiberationSans-Regular.ttf", "ECAMFontRegular.ttf", "LiberationFonts/LiberationSans-Bold.ttf"].iter().find_map(|f| self.get(f)) }
 }

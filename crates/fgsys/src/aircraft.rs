@@ -99,7 +99,8 @@ pub struct Aircraft {
     gps: Option<[Node; 6]>, /// When the power levers were last pulled, so that reverse needs a second pull.
     pulled: f64, /// When they were last moved at all, and when a notch last stopped them.
     pushed: f64, caught: f64, /// Where a hand is moving the levers to, and where it has them now.
-    goal: Option<f64>, grip: f64, /// Seconds an airliner's stick has been left alone.
+    goal: Option<f64>, grip: f64, /// Seconds until the navigator looks again where the aircraft is on its route.
+    follow: f64, /// Seconds an airliner's stick has been left alone.
     /// Seconds until the approach button goes in: the radio must hear the beam first.
     arming: f64, calm: f64, rotate_kt: f64, fdm: Fdm, rules: Rules, avionics: Avionics, problems: Vec<String>,
     jsb: Jsb, fg: Fg, engines: Vec<EngineNodes>, tanks: Vec<TankNodes>, wheels: Vec<WheelNodes>, flap_stops: Vec<f64>, liveries: Vec<(String, PathBuf)>,
@@ -181,7 +182,7 @@ impl Aircraft {
         let mut fg = Fg::new(&props);
         fg.parking = props.node(switches::parking_lever(set));
         let mut me = Self { level,
-            jsb: Jsb::new(&props), tow: None, pull: 0.0, nose: 0.0, faults: vec![], rough: 0.0, hurt: 0, rest_gen: 0.0, arming: 0.0, fg, set: set.into(), flap_lever: props.node(switches::flap_lever(set)), pulled: 0.0, pushed: -1.0, caught: -1.0, goal: None, grip: 0.0, calm: 0.0, rotate_kt: 0.0,
+            jsb: Jsb::new(&props), tow: None, pull: 0.0, nose: 0.0, faults: vec![], rough: 0.0, hurt: 0, rest_gen: 0.0, arming: 0.0, fg, set: set.into(), flap_lever: props.node(switches::flap_lever(set)), pulled: 0.0, pushed: -1.0, caught: -1.0, goal: None, follow: 0.0, grip: 0.0, calm: 0.0, rotate_kt: 0.0,
             gps: switches::airliner(set).then(|| ["gps/indicated-latitude-deg", "gps/indicated-longitude-deg", "gps/indicated-altitude-ft", "gps/indicated-ground-speed-kt", "gps/indicated-track-magnetic-deg", "airspeed-indicator/true-speed-kt"].map(|k| props.node(&format!("/instrumentation/{k}")))), fdm, rules, avionics, problems, engines, tanks, wheels, flap_stops, liveries: vec![], hands: Pilot::default(), air: Air::default(), clock: Clock::default(), held: vec![],
             wing: props.node("/controls/flight/wing_destroyed"), jet: ["/it-autoflight/output/athr", "/it-autoflight/output/ap1", "/it-autoflight/output/ap2", "/systems/fbw/protections/alpha", "/fdm/jsbsim/aero/alpha-deg-damped", "/systems/fbw/alpha-prot-deg"].map(|p| props.node(p)), flight: Flight::default(), start: None, help: Help::default(), elapsed: 0.0, left: 0.0, sink: 0.0, awake: false, broken: false, fresh: false, props, vm, paths,
         };
@@ -206,6 +207,34 @@ impl Aircraft {
     fn charts(&mut self) {
         use avionics::navdata::{Kind, navaids}; let vm = &self.vm;
         for n in navaids() { let kind = match n.kind { Kind::Airport => "airport", Kind::Vor => "VOR", Kind::Ndb => "NDB", Kind::Dme => "DME", _ => continue }; let _ = vm.call_global("_place", &[kind.into(), n.ident.into(), n.name.into(), n.lat.into(), n.lon.into(), (n.elevation_ft * FT).into(), (n.frequency * 100.0).into(), n.range_nm.into()]).inspect_err(|e| vm.error(e.clone())); }
+    }
+    /// The runways an airliner's flight computer knows: airport, name, latitude, longitude, true heading, length and width in metres.
+    pub fn runways<'a>(&mut self, all: impl Iterator<Item = (&'a str, &'a str, f64, f64, f64, f64, f64)>) {
+        if !switches::airliner(&self.set) { return } let vm = &self.vm; for (field, name, lat, lon, heading, long, wide) in all { let _ = vm.call_global("_runway", &[field.into(), name.into(), lat.into(), lon.into(), heading.into(), long.into(), wide.into()]).inspect_err(|e| vm.error(e.clone())); }
+    }
+    /// Whether there is a flight computer on board, with a screen and a keyboard.
+    pub fn computer(&self) -> bool { switches::airliner(&self.set) }
+    /// A key of the captain's flight computer: a letter or figure, "SLASH", "DOT", "SP", "PLUSMINUS", "CLR", "OVFY", "L1" to "R6" beside the screen, "up", "down", "left", "right", or a page such as "init" or "f-pln".
+    pub fn computer_key(&mut self, key: &str) {
+        if !self.computer() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') { return } let side = |c: char| key.len() == 2 && key.starts_with(c) && key.ends_with(|c: char| ('1'..='6').contains(&c));
+        let what = if side('L') { format!("lskbutton(\"{}\", 0);", &key[1..]) } else if side('R') { format!("rskbutton(\"{}\", 0);", &key[1..]) } else if ["up", "down", "left", "right"].contains(&key) { format!("arrowbutton(\"{key}\", 0);") } else if key.starts_with(|c: char| c.is_ascii_lowercase()) { format!("pagebutton(\"{key}\", 0);") } else { format!("button(\"{key}\", 0);") };
+        if let Err(e) = self.vm.eval("mcdu", &what) { self.note(format!("flight computer, {key}: {e}")) }
+    }
+    /// The plan in the flight computer: from, to, height in feet and the points between. Nothing if none was entered.
+    #[allow(clippy::type_complexity)]
+    pub fn plan(&self) -> Option<(String, String, f64, Vec<(String, f64, f64)>)> {
+        if !self.computer() { return None } let s = self.vm.call_global("_filed", &[]).ok()?.text(); let mut p = s.split('|'); let (from, to) = (p.next().filter(|s| s.len() == 4)?.to_string(), p.next()?.to_string());
+        let high = p.next()?.parse().unwrap_or(0.0); Some((from, to, high, p.next()?.split(';').filter_map(|w| { let mut w = w.split(','); Some((w.next().filter(|n| !n.is_empty())?.to_string(), w.next()?.parse().ok()?, w.next()?.parse().ok()?)) }).collect()))
+    }
+    /// The co-pilot turns the knob for the height in the window above the screens, as is done after every clearance.
+    pub fn dial_height(&mut self, ft: f64) {
+        if !self.computer() { return } self.props.set("/it-autoflight/input/alt", (ft / 100.0).round().clamp(1.0, 490.0) * 100.0);
+        // A climb that has begun keeps its old goal until the knob is pulled. Not on the ground, in the first moments after it, nor on a landing beam.
+        let pull = "if (Position.gearAglFt.getValue() > 1400 and Output.vert.getValue() != 2 and Output.vert.getValue() != 6 and Output.vert.getValue() != 7 and (Output.ap1.getBoolValue() or Output.ap2.getBoolValue())) ITAF.setVertMode(4);"; if let Err(e) = self.vm.eval("fmgc", pull) { self.note(format!("height window: {e}")) }
+    }
+    /// Enters a whole plan, as a crew would before the doors close.
+    pub fn enter(&mut self, from: &str, runway: &str, to: &str, high_ft: f64, number: &str, via: &[(String, f64, f64)]) {
+        if !self.computer() { return } let via: Vec<nasal::Val> = via.iter().flat_map(|v| [v.0.as_str().into(), v.1.into(), v.2.into()]).collect(); let _ = self.vm.call_global("_file", &[from.into(), runway.into(), to.into(), (high_ft / 100.0).round().into(), number.into(), nasal::Val::vec(via)]).inspect_err(|e| self.vm.error(e.clone()));
     }
     /// Puts the aircraft somewhere, repaired, with the engine running or everything cold.
     pub fn place(&mut self, at: &Placement) -> Result<(), String> {
@@ -503,7 +532,7 @@ impl Aircraft {
         if self.arming > 0.0 { self.arming -= dt; if self.arming <= 0.0 { self.arming = 1e-9; self.autopilot(Autopilot::Approach); self.arming = 0.0 } }
         self.held.retain_mut(|(n, t)| { *t -= dt; if *t <= 0.0 { assign(n, 0.0) } *t > 0.0 });
         self.rules.update(&self.vm, dt);
-        self.vm.tick(dt);
+        self.vm.tick(dt); self.follow -= dt; if self.follow <= 0.0 && switches::airliner(&self.set) { self.follow = 0.1; let off = self.props.get("/environment/magnetic-variation-deg"); let _ = self.vm.call_global("_follow", &[self.flight.lat.into(), self.flight.lon.into(), off.into()]).inspect_err(|e| self.vm.error(e.clone())); }
         // Dialogs and the like, which this simulator has no use for.
         self.vm.commands.borrow_mut().clear();
     }

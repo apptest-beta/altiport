@@ -1,5 +1,5 @@
 //! The radio in the corner of the picture: who one is tuned to, what was said, and what may be asked for, each with a number. When it is closed, whoever speaks is still written there for a few seconds.
-use crate::{act::{Act, Desk, Screen}, controls::Bindings, guide::key, style::*};
+use crate::{act::{Act, Desk, Screen}, computer::{Typing, field}, controls::Bindings, guide::key, style::*};
 use bevy::prelude::*;
 use common::{Bare, Cue, Stage, radio::{Line, Radio, Say, Side, Voice}};
 
@@ -34,17 +34,19 @@ fn bubble(p: &mut ChildSpawnerCommands, f: &Fonts, l: &Line, inside: bool) {
     let own = l.voice == Voice::Pilot; let ground = if own { Color::srgba(0.60, 0.05, 0.38, if inside { 0.62 } else { 0.70 }) } else if inside { Color::srgba(1.0, 1.0, 1.0, 0.075) } else { GLASS };
     p.spawn((Node { padding: UiRect::axes(px(12), px(7)), max_width: percent(92), align_self: if own { AlignSelf::FlexEnd } else { AlignSelf::FlexStart }, flex_shrink: 0.0, border_radius: if own { BorderRadius::new(px(10), px(3), px(10), px(10)) } else { BorderRadius::new(px(3), px(10), px(10), px(10)) }, ..column(1.0) }, BackgroundColor(ground))).with_children(|p| { p.spawn(f.bold(if own { "You".to_string() } else { l.station.clone() }, 12.0, if own { WHITE.with_alpha(0.80) } else { VOICE })); p.spawn(f.text(l.text.clone(), 15.0, WHITE)); });
 }
+/// What was agreed with the controllers, as a pilot would have it on the knee.
+fn note(p: &mut ChildSpawnerCommands, f: &Fonts, s: &str) { p.spawn((Node { padding: UiRect::axes(px(11), px(5)), align_self: AlignSelf::FlexStart, border_radius: BorderRadius::all(px(8)), flex_shrink: 0.0, ..default() }, BackgroundColor(Color::srgba(0.05, 0.30, 0.20, 0.80)))).with_child(f.bold(s.to_string(), 13.0, Color::srgb(0.62, 0.98, 0.78))); }
 /// "Lyon Ground 121.830" as a name and a frequency.
 fn tuned(station: &str) -> (&str, &str) { match station.rsplit_once(' ') { Some((name, mhz)) if mhz.contains('.') && mhz.bytes().all(|c| c.is_ascii_digit() || c == b'.') => (name, mhz), _ => (station, "") } }
 fn cap(p: &mut ChildSpawnerCommands, f: &Fonts, label: String, on: bool) { p.spawn((Node { min_width: px(24), height: px(24), padding: UiRect::horizontal(px(7)), justify_content: JustifyContent::Center, align_items: AlignItems::Center, border_radius: BorderRadius::all(px(6)), flex_shrink: 0.0, ..default() }, BackgroundColor(if on { MAGENTA } else { Color::srgba(1.0, 1.0, 1.0, 0.16) }))).with_child((f.bold(label, 13.0, WHITE), TextLayout::no_wrap())); }
 
 /// What the page shows now, to know when to draw it again.
-#[derive(PartialEq, Clone, Default)] pub struct Drawn { open: bool, side: Side, count: u64, lines: usize, station: String, choices: Vec<common::radio::Choice>, keys: Option<(Option<String>, Option<String>)> }
+#[derive(PartialEq, Clone, Default)] pub struct Drawn { open: bool, side: Side, count: u64, lines: usize, station: String, choices: Vec<common::radio::Choice>, keys: Option<(Option<String>, Option<String>)>, typed: (bool, String), note: String, own: bool }
 #[allow(clippy::too_many_arguments)]
-pub fn page(mut commands: Commands, radio: Res<Radio>, heard: Res<Heard>, desk: Res<Desk>, stage: Res<State<Stage>>, bare: Option<Res<Bare>>, f: Res<Fonts>, b: Res<Bindings>, old: Query<Entity, With<RadioPage>>, mut was: Local<Option<Drawn>>) {
+pub fn page(mut commands: Commands, (radio, typing, cleared, computer): (Res<Radio>, Res<Typing>, Res<common::radio::Cleared>, Res<common::Computer>), heard: Res<Heard>, desk: Res<Desk>, stage: Res<State<Stage>>, bare: Option<Res<Bare>>, f: Res<Fonts>, b: Res<Bindings>, old: Query<Entity, With<RadioPage>>, mut was: Local<Option<Drawn>>) {
     let on = *stage.get() == Stage::Flying && bare.is_none() && shown(&desk) && (radio.open || !heard.lines.is_empty() || !radio.station.is_empty());
     if !on { if was.is_some() || !old.is_empty() { for e in &old { commands.entity(e).despawn() } *was = None } return }
-    let now = Drawn { open: radio.open, side: radio.side, count: heard.count, lines: if radio.open { radio.said.len() } else { heard.lines.len() }, station: radio.station.clone(), choices: if radio.open { radio.choices().to_vec() } else { vec![] }, keys: Some((key(&b, "Radio"), key(&b, "RadioSide"))) };
+    let now = Drawn { open: radio.open, side: radio.side, count: heard.count, lines: if radio.open { radio.said.len() } else { heard.lines.len() }, station: radio.station.clone(), choices: if radio.open { radio.choices().to_vec() } else { vec![] }, keys: Some((key(&b, "Radio"), key(&b, "RadioSide"))), typed: (typing.on, typing.text.clone()), note: cleared.note.clone(), own: computer.have };
     if was.as_ref() == Some(&now) { return } for e in &old { commands.entity(e).despawn() } *was = Some(now);
     let corner = Node { position_type: PositionType::Absolute, left: px(24), top: px(24), width: px(430), ..column(7.0) }; let (name, mhz) = tuned(&radio.station); let press = key(&b, "Radio").unwrap_or_default();
     if !radio.open {
@@ -52,6 +54,7 @@ pub fn page(mut commands: Commands, radio: Res<Radio>, heard: Res<Heard>, desk: 
         commands.spawn((RadioPage, corner, GlobalZIndex(6))).with_children(|p| {
             for (l, _) in &heard.lines { bubble(p, &f, l, false) }
             if !radio.station.is_empty() { p.spawn((Node { padding: UiRect::new(px(6), px(13), px(6), px(6)), align_self: AlignSelf::FlexStart, border_radius: BorderRadius::all(px(9)), ..row(9.0) }, BackgroundColor(GLASS))).with_children(|p| { cap(p, &f, press.clone(), true); p.spawn(f.text(format!("Talk to {name}"), 14.0, WHITE)); if !mhz.is_empty() { p.spawn(f.text(mhz.to_string(), 14.0, DIM)); } }); }
+            if !cleared.note.is_empty() { note(p, &f, &cleared.note) }
         });
         return
     }
@@ -67,6 +70,8 @@ pub fn page(mut commands: Commands, radio: Res<Radio>, heard: Res<Heard>, desk: 
         p.spawn(column(2.0)).with_children(|p| for (i, c) in radio.choices().iter().enumerate().take(9) {
             p.spawn((Press { act: Act::Ask(c.id), look: Look::Glass }, Node { column_gap: px(11), padding: UiRect::axes(px(7), px(6)), margin: UiRect::horizontal(px(-7)), align_items: AlignItems::Center, border_radius: BorderRadius::all(px(8)), ..default() })).with_children(|p| { cap(p, &f, format!("{}", i + 1), false); p.spawn((f.text(c.words.clone(), 15.0, WHITE), Node { flex_shrink: 1.0, ..default() })); });
         });
+        if !crew && !radio.station.is_empty() { field(p, &f, &typing, "Or type it: press Enter, write, Enter again"); }
+        if !cleared.note.is_empty() { note(p, &f, &cleared.note) } if !crew && computer.have { p.spawn(f.text(format!("{} opens the flight computer", key(&b, "Computer").unwrap_or_default()), 12.0, DIM.with_alpha(0.8))); }
         p.spawn(f.text(format!("{press} closes, {} switches to the {}", key(&b, "RadioSide").unwrap_or_default(), if crew { "controllers" } else { "ground crew" }), 12.0, DIM.with_alpha(0.8)));
     });
 }
