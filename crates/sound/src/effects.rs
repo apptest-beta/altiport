@@ -141,6 +141,8 @@ pub fn read(p: &Props, file: &Path, paths: &Paths) -> (Vec<Effect>, Vec<String>)
     let mut effects = vec![];
     for n in doc.find("fx").map(|f| f.children()).unwrap_or_default() {
         if n.find("path").is_none() { continue }
+        // The Dreamliner's call-outs are voices of unknown origin; only real recordings speak in this game.
+        if ["copilot", "tcas"].iter().any(|k| n.name().starts_with(k)) { continue }
         match Effect::read(p, &n, paths, file.parent()) { Ok(e) => effects.push(e), Err(e) => problems.push(e) }
     }
     (effects, problems)

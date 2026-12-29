@@ -171,6 +171,8 @@ impl Loader<'_> {
             }
             // The A350's author left the covers of the overhead panel white; they get the grey of the panels between them.
             let bare = texture.is_none() && dirs[1].ends_with("A350XWB/Models/flightdeck/overhead") && m.diffuse.min_element() > 0.99;
+            // One of them is a row of brackets that belongs behind the panel but hangs into the cockpit.
+            if bare && o.name == "Cube.020" { continue }
             let material = Material {
                 diffuse: if bare { Vec3::new(0.40, 0.43, 0.45) } else { m.diffuse }, ambient: m.ambient, emission: m.emission, specular: m.specular, shininess: m.shininess, alpha: m.alpha, texture, two_sided,
                 effect: effect.as_ref().map(|e| e.name.clone()), maps, cutout: effect.as_ref().and_then(|e| e.cutout), no_shadow: false,
@@ -456,7 +458,9 @@ impl Loader<'_> {
 }
 
 fn shape(o: ac3d::Object, meshes: &mut Vec<Mesh>) -> Shape {
-    let geoms = o.geoms.into_iter().map(|g| { meshes.push(g.mesh); (meshes.len() - 1, g.material, g.two_sided) }).collect();
+    // The digits on the Dreamliner's maps are cut out a little too high, which takes their feet off.
+    let high = |g: &ac3d::Geom| o.texture.as_ref().is_some_and(|t| t.ends_with("digits.png")) && !g.mesh.uvs.is_empty() && g.mesh.uvs.iter().all(|u| (u[1] - 0.8915).abs() < 0.0005 || (u[1] - 0.9773).abs() < 0.0005);
+    let geoms: Vec<_> = o.geoms.into_iter().map(|mut g| { if high(&g) { for u in &mut g.mesh.uvs { u[1] += 0.0196 } } meshes.push(g.mesh); (meshes.len() - 1, g.material, g.two_sided) }).collect();
     Shape { name: o.name, texture: o.texture, geoms, kids: o.kids.into_iter().map(|k| shape(k, meshes)).collect() }
 }
 fn centre(cfg: &Node) -> Vec3 { body(number(cfg, "center/x-m", 0.0), number(cfg, "center/y-m", 0.0), number(cfg, "center/z-m", 0.0)) }

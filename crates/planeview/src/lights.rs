@@ -37,13 +37,13 @@ pub fn dress(model: &mut fgmodel::Model, props: &fdm::Props, id: &str, eye: Vec3
     lamp("taxi", at(f.leg, 1.0), Vec3::new(0.0, -0.12, -1.0), white, 700.0, 35.0, on(taxi));
     lamp("beacon", at([0.0, f.belly - 0.3, 0.0], 1.0), Vec3::NEG_Y, red, 30.0, 180.0, both(on("/controls/lighting/beacon"), on("/sim/model/lights/beacon/state")));
     lamp("flood", eye + Vec3::new(-eye.x, 0.55, -0.1), Vec3::new(0.0, -1.0, -0.6), white, 3.0, 80.0, Expr::Clip(Box::new(Expr::Many(Fold::Sum, vec![Expr::Const(0.3), on(panel)])), 0.0, 1.0));
-    let mut bulb = |name: &str, place: Vec3, colour: Vec3, candela: f32, direction: Option<Vec3>, on: Expr| model.add_glow(Glow { name: name.into(), place: Affine3A::from_translation(place), colour, candela, size_m: 0.08, direction: direction.map(|d| d.normalize()), cone_deg: 80.0, level: 0.0 }, on);
+    let mut bulb = |name: &str, place: Vec3, colour: Vec3, candela: f32, direction: Option<Vec3>, on: Expr| model.add_glow(Glow { name: name.into(), place: Affine3A::from_translation(place), colour, candela, size_m: 0.16, direction: direction.map(|d| d.normalize()), cone_deg: 80.0, level: 0.0 }, on);
     let flash = || both(on("/controls/lighting/strobe"), on("/sim/model/lights/strobe/state"));
     for (side, colour) in [(-1.0, red), (1.0, green)] {
-        bulb("nav", at(f.tip, side), colour, 60.0, Some(Vec3::new(side, 0.0, -0.7)), on(nav)); bulb("strobe", at(f.tip, side) + Vec3::Z * 0.4, Vec3::ONE, 2000.0, None, flash());
+        bulb("nav", at(f.tip, side), colour, 400.0, Some(Vec3::new(side, 0.0, -0.7)), on(nav)); bulb("strobe", at(f.tip, side) + Vec3::Z * 0.4, Vec3::ONE, 2000.0, None, flash());
         bulb("landing", at(f.root, side), white, 20_000.0, Some(Vec3::NEG_Z), on(land));
     }
-    bulb("nav", at(f.end, 1.0), white, 60.0, Some(Vec3::Z), on(nav)); bulb("strobe", at(f.end, 1.0) + Vec3::Y * 0.3, Vec3::ONE, 2000.0, Some(Vec3::Z), flash()); bulb("taxi", at(f.leg, 1.0), white, 10_000.0, Some(Vec3::NEG_Z), on(taxi));
+    bulb("nav", at(f.end, 1.0), white, 400.0, Some(Vec3::Z), on(nav)); bulb("strobe", at(f.end, 1.0) + Vec3::Y * 0.3, Vec3::ONE, 2000.0, Some(Vec3::Z), flash()); bulb("taxi", at(f.leg, 1.0), white, 10_000.0, Some(Vec3::NEG_Z), on(taxi));
     for y in [f.top, f.belly] { bulb("beacon", at([0.0, y, 0.0], 1.0), red, 400.0, None, both(on("/controls/lighting/beacon"), on("/sim/model/lights/beacon/state"))) }
 }
 /// Makes one entity for each lamp and bulb.

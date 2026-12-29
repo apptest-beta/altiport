@@ -15,6 +15,8 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect(); let mut p = kit::Plane::load(&a[0], true); p.pilot = sim::Pilot { inside: true, ..Default::default() }; p.run(3.0); let f = p.a.flight().clone(); println!("{}: ground is {:.2} m below", a[0], f.agl_ft * 0.3048);
     for v in p.a.views() { println!("  {} {:.2} {:.0} {:.0}", v.name, v.eye, v.heading, v.pitch) }
     // With "list" instead of a folder: every visible part, where it is and how big.
+    // With AIR set: as it looks in flight.
+    if std::env::var_os("AIR").is_some() { p.a.place(&sim::Placement { lat: 45.7, lon: 6.5, alt_m: 5000.0, heading: 40.0, airspeed_kt: 280.0, on_ground: false, engines_running: true, fuel: 0.6 }).unwrap(); p.run(1.0) }
     if a.get(2).is_some_and(|x| x == "lights") { use sim::Light::*; for l in [Beacon, Strobe, Navigation, Landing, Taxi] { p.a.command(sim::Command::Light(l)) } p.run(1.0) }
     if a[1] == "list" { for (part, now) in p.m.parts.iter().zip(&p.m.now) { let mesh = &p.m.meshes[part.mesh]; if !now.visible || part.text.is_some() || mesh.lines || mesh.positions.is_empty() { continue } let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN); for v in &mesh.positions { let v = now.place.transform_point3(Vec3::from(*v)); lo = lo.min(v); hi = hi.max(v) } println!("PART {} at {:.1} size {:.1}", part.name, (lo + hi) / 2.0, hi - lo) }
         for l in &p.m.lamps { println!("LAMP {} at {:.1} level {:.2} range {:.1} cone {:?} colour {:.1}", l.name, l.place.translation, l.level, l.range_m, l.cone, l.colour) }

@@ -11,7 +11,7 @@ pub const A320: Frame = Frame { size: 0, half: 17.1, nose: 18.8, tail: 18.8, bas
 pub const B789: Frame = Frame { size: 1, half: 29.8, nose: 31.1, tail: 31.6, base: 25.9, track: 4.9, door: [0.9, 0.7, 1.25], tip: [29.4, 7.6, 11.2], end: [0.0, 6.4, 31.4], top: 8.3, belly: 2.1, root: [3.6, 3.3, -7.6], leg: [0.0, 2.3, -26.2] };
 pub const B78X: Frame = Frame { nose: 34.1, tail: 34.2, base: 28.9, end: [0.0, 6.4, 34.0], leg: [0.0, 2.3, -29.2], ..B789 };
 pub const A359: Frame = Frame { size: 1, half: 32.4, nose: 33.4, tail: 33.7, base: 28.8, track: 5.4, door: [0.95, 0.8, 1.5], tip: [31.6, 8.3, 9.6], end: [0.0, 6.9, 33.4], top: 9.45, belly: 2.45, root: [3.7, 3.4, -9.6], leg: [0.0, 2.6, -29.1] };
-pub const A388: Frame = Frame { size: 2, half: 39.9, nose: 34.7, tail: 38.0, base: 29.6, track: 5.5, door: [2.2, 1.2, 1.7], tip: [39.5, 8.0, 14.0], end: [0.0, 7.6, 37.6], top: 9.1, belly: 1.9, root: [4.4, 4.0, -10.0], leg: [0.0, 2.6, -29.9] };
+pub const A388: Frame = Frame { size: 2, half: 39.9, nose: 34.7, tail: 38.0, base: 29.6, track: 5.5, door: [2.2, 1.2, 1.7], tip: [39.6, 7.6, 15.2], end: [0.0, 7.6, 37.6], top: 9.1, belly: 1.9, root: [4.4, 4.0, -10.0], leg: [0.0, 2.6, -29.9] };
 impl Frame { /// How far behind an A320's middle its own has to stand for its nose to be where the A320's would be.
     pub fn back(&self) -> f64 { self.nose - A320.nose } }
 

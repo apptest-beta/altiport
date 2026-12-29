@@ -32,9 +32,12 @@ fn stopped(id: &str) {
 }
 #[test] fn the_787_reverses() { stopped("b789") } #[test] fn the_a350_reverses() { stopped("a359") } #[test] fn the_a380_reverses() { stopped("a388") }
 #[test] fn wheels_are_up_in_the_air_and_down_on_approach() {
-    let _alone = alone(); for id in ["b789", "b78x", "a359", "a388"] { for (kt, out) in [(270.0, 0.0), (160.0, 1.0)] {
-        let mut a = new(id, 6_000.0, kt, true); hold(&mut a, Pilot::default(), 20.0);
+    let _alone = alone(); for id in ["b789", "b78x", "a359", "a388"] { for (kt, out) in [(290.0, 0.0), (160.0, 1.0)] {
+        // As the game does it: the aircraft has stood on a runway before it is put into the air.
+        let mut a = new(id, 0.0, 0.0, true); hold(&mut a, Pilot::default(), 3.0); let m = sim::aircraft(id); assert_eq!(m.id, id);
+        a.place(&Placement { lat: 46.238, lon: 6.109, alt_m: 6_430.0, heading: 44.0, airspeed_kt: kt, on_ground: false, engines_running: true, fuel: 0.5 }).unwrap(); for t in 0..6 { let g = |k: &str| a.props.get(k); println!("  {id} {kt} kt, second {t}: out {:.2} {:.2} {:.2}, lever {}, units {:.2} {:.2}, together {:.2}", g("/gear/gear[0]/position-norm"), g("/gear/gear[1]/position-norm"), g("/gear/gear[2]/position-norm"), g("/controls/gear/gear-down"), g("/fdm/jsbsim/gear/unit[0]/pos-norm"), g("/fdm/jsbsim/gear/unit[1]/pos-norm"), g("/fdm/jsbsim/gear/gear-pos-norm")); hold(&mut a, Pilot::default(), 0.5) }
         for i in 0..3 { let at = a.props.get(&format!("/gear/gear[{i}]/position-norm")); assert!((at - out).abs() < 0.02, "{id} at {kt} kt: wheel {i} is {at} out") }
+        if id.starts_with("b78") { assert_eq!(a.props.get("/instrumentation/ndfull/active"), 1.0, "{id}: the wide map sleeps") }
     } }
 }
 #[test] fn the_787_starts_cold() { cold("b789", 2) } #[test] fn the_a350_starts_cold() { cold("a359", 2) } #[test] fn the_a380_starts_cold() { cold("a388", 4) }
