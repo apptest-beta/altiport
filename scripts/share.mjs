@@ -16,6 +16,9 @@ fs.writeFileSync(path.join(to, 'READ ME FIRST.txt'), `ALTIPORT - test version
 3. Windows may say it does not know this program. Click "More info", then "Run anyway".
 4. Stay online: the map downloads while you fly, so the first minutes at a new place are the slowest. Expect 100 to 200 MB for each new area.
 
+Keys: K lists them all. J is the radio: file a flight plan there, then ask for clearance. Enter types to air traffic control.
+In the Airbus, D opens the flight computer. "Be the controller" in the menu puts you in the tower.
+
 Needs: Windows 10 or 11 (64-bit) and a proper graphics card. If it stutters, choose lower graphics in the settings.
 If it crashes, send back the file data\\last-crash.txt.
 

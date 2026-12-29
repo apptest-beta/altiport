@@ -51,7 +51,9 @@ fn row_of(gap: f32) -> Node { Node { column_gap: px(gap), ..default() } }
 /// The line one writes on, dark or on paper. `hint` stands there while it is empty.
 pub fn field(p: &mut ChildSpawnerCommands, f: &Fonts, t: &Typing, hint: &str) {
     let (text, colour) = if t.on { (format!("{}|", t.text), WHITE) } else { (hint.to_string(), WHITE.with_alpha(0.72)) };
-    p.spawn((Press { act: Act::Type, look: Look::Glass }, Node { padding: UiRect::axes(px(11), px(7)), border: UiRect::all(px(1)), border_radius: BorderRadius::all(px(8)), ..default() }, BorderColor::all(if t.on { MAGENTA } else { WHITE.with_alpha(0.22) }), BackgroundColor(Color::srgba(0.0, 0.03, 0.06, 0.86)))).with_child((f.text(text, 15.0, colour), Node { flex_shrink: 1.0, ..default() }));
+    // The look of a button changes its own ground, so the dark one lies under it.
+    p.spawn((Node { border_radius: BorderRadius::all(px(8)), ..default() }, BackgroundColor(Color::srgba(0.0, 0.03, 0.06, 0.86)))).with_children(|p| { p.spawn((Press { act: Act::Type, look: Look::Glass }, Node { flex_grow: 1.0, padding: UiRect::axes(px(11), px(7)), border: UiRect::all(px(1)), border_radius: BorderRadius::all(px(8)), ..default() }, BorderColor::all(if t.on { MAGENTA } else { WHITE.with_alpha(0.22) })))
+        .with_child((f.text(text, 15.0, colour), Node { flex_shrink: 1.0, ..default() })); });
 }
 
 #[cfg(test)]

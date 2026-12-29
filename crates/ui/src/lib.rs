@@ -96,7 +96,7 @@ mod tests {
         match &a.world().resource::<Setup>().start { Start::Air { .. } => assert!(world::airports().is_empty()), Start::Runway { airport, runway } => assert!(act::usable(act::airfield(airport).unwrap().1, false).contains(runway)), other => panic!("{other:?}") }
     }
     #[test] fn one_map_holds_every_region() {
-        let mut a = app(); let nl = act::REGIONS.iter().position(|r| r.title == "Netherlands").unwrap(); assert!((0..act::REGIONS.len()).all(|i| offers(&mut a, Act::Region(i))));
+        let mut a = app(); let nl = act::REGIONS.iter().position(|r| r.title == "Netherlands").unwrap(); act(&mut a, Act::Open(Fold::Airfield)); assert!((0..act::REGIONS.len()).all(|i| offers(&mut a, Act::Region(i))));
         for (i, r) in act::REGIONS.iter().enumerate() { let f = act::airfield(r.airfield).expect(r.airfield).1; assert_eq!(act::region_of(f.lat, f.lon), i); }
         act(&mut a, Act::Preset(4)); act(&mut a, Act::Region(nl)); let w = a.world(); assert_eq!((w.resource::<Desk>().airfield.as_str(), w.resource::<Weather>().name.as_str()), ("EHAM", "Gale from the sea"));
         act(&mut a, Act::Region(0)); assert_eq!((a.world().resource::<Desk>().airfield.as_str(), a.world().resource::<Weather>().name.as_str()), ("LFLJ", "Föhn wind"));

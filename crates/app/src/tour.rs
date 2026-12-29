@@ -81,6 +81,9 @@ pub fn run(only: Option<String>) {
         Snap::new("tour/nl7-schiphol-final", with("a320", 8.0, Start::Final { airport: "EHAM".into(), runway: "06".into(), nm: 1.5 })).when(flying).within(300).settle(200),
     ] } else { vec![
         Snap::new("tour/01-menu", |_| {}).settle(120),
+        Snap::new("tour/61a-menu", |_| {}).settle(700),
+        Snap::new("tour/61b-regions", |w: &mut World| w.resource_mut::<ui::act::Acts>().0.push(ui::act::Act::Open(ui::act::Fold::Airfield))).settle(300),
+        Snap::new("tour/61c-britain", |w: &mut World| { let i = ui::act::REGIONS.iter().position(|r| r.title.starts_with("Britain")).unwrap_or(0); w.resource_mut::<ui::act::Acts>().0.push(ui::act::Act::Region(i)) }).settle(400),
         Snap::new("tour/02-courchevel-cockpit", begin(Start::Runway { airport: "LFLJ".into(), runway: "04".into() })).when(flying).within(150).settle(90),
         Snap::new("tour/02b-courchevel-orbit", look(ViewKind::Orbit)).settle(60),
         Snap::new("tour/03-courchevel-final", begin(Start::Final { airport: "LFLJ".into(), runway: "22".into(), nm: 1.0 })).when(flying).within(150).settle(90),

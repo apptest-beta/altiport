@@ -68,7 +68,7 @@ pub fn permit(id: &str, m: &Movement) -> Option<Permit> {
 /// What a pilot says who wants something.
 fn request(m: &Movement, w: Wish) -> Words {
     let p = [("cs", &cs(m)), ("rwy", &runway(&m.runway)), ("x", &runway(&m.cross)), ("alt", &feet(m)), ("to", &Words::new(m.to.clone(), ""))];
-    if m.unclear { let mut w = Words::new(format!("{}, {}A320, request clearance to {}", m.call, if m.stand.is_empty() { String::new() } else { format!("stand {}, ", m.stand) }, m.dest), ""); w.spoken.clear(); return w }
+    if m.unclear { let mut w = Words::new(format!("{}, {}request clearance to {}", m.call, if m.stand.is_empty() { String::new() } else { format!("stand {}, ", m.stand) }, m.dest), ""); w.spoken.clear(); return w }
     match w { Wish::Land => fill(way(m, &["good day, {cs}, established runway {rwy}", "good day, {cs}, final runway {rwy}"]), &p), Wish::Push => fill(way(m, &["good day, {cs}, request start-up and push back", "{cs}, request push back"]), &p), Wish::Taxi => if m.stage == "in" { fill("{cs}[, runway vacated], request taxi", &p) } else { fill(way(m, &["{cs}, request taxi", "{cs}, ready for taxi"]), &p) }, Wish::Cross => fill("{cs}, holding short runway {x}", &p), Wish::Depart => fill(way(m, &["{cs}, ready for departure", "{cs}, runway {rwy}, ready for departure"]), &p),
         Wish::Approach => fill(way(m, &["{cs}, in the holding pattern, {alt}, request approach", "{cs}, still holding at {alt}, any news for us?", "{cs}, holding at {alt}, ready for the approach"]), &p), Wish::Divert => { let mut w = fill(way(m, &["{cs}, we cannot hold any longer, request diversion to {to}", "{cs}, fuel is getting low, we would like to divert to {to}"]), &p); w.spoken.clear(); w } Wish::TakeOff => fill("{cs}, lined up runway {rwy}, ready for departure", &p) }
 }
@@ -220,7 +220,7 @@ mod tests {
     }
     #[test] fn a_clearance_is_given_and_read_back_before_the_push() {
         let mut m = Movement { dest: "Geneva".into(), ..flight(7, "gate", Some(Wish::Push)) }; let mut t = Talk::default(); let (mut says, mut orders) = (vec![], vec![]); let run = |t: &mut Talk, m: &mut Movement, s: usize, says: &mut Vec<Say>, orders: &mut Vec<Order>| for _ in 0..s * 10 { mark(m, t.briefed(m.id), 821.0); t.serve(0.1, &around(std::slice::from_ref(m)), says, orders) };
-        run(&mut t, &mut m, 8, &mut says, &mut orders); assert_eq!(says[0].text, "Swiss 482, stand 33, A320, request clearance to Geneva"); let c = choices(&m, Page::Main); assert_eq!(c[0].id, "duty-clear"); assert!(c[0].words.contains("climb and maintain 4,000 feet, squawk "), "{}", c[0].words);
+        run(&mut t, &mut m, 8, &mut says, &mut orders); assert_eq!(says[0].text, "Swiss 482, stand 33, request clearance to Geneva"); let c = choices(&m, Page::Main); assert_eq!(c[0].id, "duty-clear"); assert!(c[0].words.contains("climb and maintain 4,000 feet, squawk "), "{}", c[0].words);
         t.answer(&m, "duty-clear", &around(std::slice::from_ref(&m))); run(&mut t, &mut m, 60, &mut says, &mut orders); println!("{}", says.iter().map(|s| format!("{}: {} | {}", s.station, s.text, s.spoken)).collect::<Vec<_>>().join("\n")); assert!(says[2].text.contains("squawk") && says[3].text.contains("read back correct")); assert!(says[4].text.contains("push back"), "asks by itself once cleared"); assert!(orders.is_empty()); assert_eq!(choices(&m, Page::Main)[0].id, "duty-push");
     }
     #[test] fn what_is_typed_is_done_and_read_back() {

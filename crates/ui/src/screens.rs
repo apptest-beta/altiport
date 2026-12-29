@@ -112,7 +112,7 @@ fn menu(p: &mut ChildSpawnerCommands, s: &Sources, desk: &Desk, charts: &mut Ass
     let f = &s.fonts;
     strip(p, charts, 128.0);
     p.spawn((f.sign("Altiport", 52.0, INK), Node { margin: UiRect::new(px(MARGIN), px(0), px(16), px(6)), ..default() }));
-    p.spawn(Node { padding: UiRect::new(px(MARGIN), px(MARGIN), px(0), px(6)), column_gap: px(6), row_gap: px(6), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|p| { let at = start_place(&s.setup); let on = region_of(at.0, at.1); for (i, r) in REGIONS.iter().enumerate() { choice(p, f, r.title, i == on, Act::Region(i)) } });
+    p.spawn(Node { padding: UiRect::new(px(MARGIN), px(MARGIN), px(0), px(6)), column_gap: px(6), row_gap: px(6), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|p| { let at = start_place(&s.setup); choice(p, f, REGIONS[region_of(at.0, at.1)].title, true, Act::Open(Fold::Airfield)); choice(p, f, &format!("{} more regions", REGIONS.len() - 1), false, Act::Open(Fold::Airfield)); });
     let place = match &s.setup.start { Start::Air { .. } => "In the air".into(), _ => airfield(&desk.airfield).map_or("No airfield".to_string(), |(_, a)| a.name.clone()) };
     choice_row(p, s, desk, Fold::Airfield, &place, &[Live::Start], None);
     p.spawn(Node { padding: UiRect::horizontal(px(MARGIN)), ..default() }).with_children(|p| { p.spawn(rule()); });
@@ -168,6 +168,8 @@ fn airfields(p: &mut ChildSpawnerCommands, s: &Sources, desk: &Desk, charts: &mu
     });
     let here = airfield(&desk.airfield).map(|(_, a)| a);
     p.spawn(Node { padding: UiRect::new(px(MARGIN), px(MARGIN), px(18), px(22)), flex_shrink: 0.0, ..column(8.0) }).with_children(|p| {
+        // All of them in the menu itself pushed "Fly" off the page.
+        p.spawn(Node { flex_wrap: FlexWrap::Wrap, column_gap: px(6), row_gap: px(6), flex_shrink: 0.0, ..default() }).with_children(|p| { let at = start_place(&s.setup); let on = region_of(at.0, at.1); for (i, r) in REGIONS.iter().enumerate() { choice(p, f, r.title, i == on, Act::Region(i)) } }); p.spawn(rule());
         // Names for the keyboard, and for airfields hidden under each other on the map.
         if world::airports().len() > 1 { p.spawn(Node { flex_wrap: FlexWrap::Wrap, column_gap: px(16), ..default() }).with_children(|p| for (i, a) in world::airports().iter().enumerate().filter(|(_, a)| here.is_none_or(|h| region_of(a.lat, a.lon) == region_of(h.lat, h.lon))) {
             let on = here.is_some_and(|h| h.icao == a.icao);

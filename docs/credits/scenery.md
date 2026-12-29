@@ -36,3 +36,8 @@ Schiphol's terminals, piers, towers and hangars, the landmarks of Amsterdam, Rot
 (`assets/scenery/land`): FlightGear scenery library, https://flightgear.sourceforge.net/scenery, by its contributors. GPL-2.0. Converted, not redrawn; the sails and blades are cut off so that they can turn.
 Where they stand comes from the same library (`assets/scenery/landmarks-nl.json`, made by `scripts/landmarks.mjs`).
 Brick, window frames and stepped, neck and cornice gables are drawn by the code of this crate. Which house gets which is chance; its outline, height and year of building are real.
+
+Big jets that fly, taxi and park (`assets/scenery/flying`, `assets/scenery/parked`), made by people of the FlightGear community. Converted, not redrawn.
+- Boeing 787-9 and 787-10: the 787 family, by Omega95, islandmonkey, Jonathan Redpath, IskenderWang, Marsdolphin and others, https://github.com/legoboyvdlp/787-9 and FGAddon 787-8. Licence in its own LICENSE file.
+- Airbus A350-900: A350XWB, by Sbyx, Jormappapa and others, https://github.com/FGMEMBERS/A350XWB. GPL-2.0-or-later.
+- Airbus A380-800: A380-omega, by Muraleedharan (Omega95), Tapaninen, Toryx, Hamilton, Dalvi, Cunningham and Ampere, https://github.com/FGMEMBERS/A380-omega. GPL-2.0 since 31 May 2015.
