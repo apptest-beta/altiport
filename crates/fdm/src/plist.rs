@@ -10,7 +10,7 @@ pub struct Paths { /// The aircraft's own folder, and the name it goes by in `Ai
 impl Paths {
     /// Looks beside `from` first, then in the aircraft folder, then in the shared data.
     pub fn find(&self, path: &str, from: Option<&Path>) -> Option<PathBuf> {
-        let path = path.trim().replace('\\', "/"); let own = path.strip_prefix("Aircraft/").and_then(|p| p.strip_prefix(self.name.as_str())).map(|p| p.trim_start_matches('/'));
+        let path = path.trim().replace('\\', "/"); let path = if path.starts_with("/Aircraft/") { path[1..].to_string() } else { path }; let own = path.strip_prefix("Aircraft/").and_then(|p| p.strip_prefix(self.name.as_str())).map(|p| p.trim_start_matches('/'));
         from.map(|d| d.join(&path)).into_iter().chain(own.map(|p| self.aircraft.join(p))).chain([self.aircraft.join(&path), self.shared.join(&path)]).find(|p| p.is_file())
     }
 }

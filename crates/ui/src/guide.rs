@@ -28,11 +28,22 @@ fn airliner(m: Moment) -> Option<(&'static str, &'static [(&'static [&'static st
         Moment::Cold => return None,
     })
 }
+/// The big jets' levers have no notches, but the rest is the same.
+fn heavy(m: Moment) -> Option<(&'static str, &'static [(&'static [&'static str], &'static str)])> {
+    Some(match m {
+        Moment::Parked => ("Ready to go", &[(&["FlapsDown"], "1. Flaps out two stops"), (&["ParkingBrake"], "2. Let the parking brake off"), (&["ThrottleFull"], "3. Full thrust"), (&["RollLeft", "RollRight"], "4. Keep it straight"), (&["PitchUp"], "5. At {off} kt, pull gently")]),
+        Moment::Roll => ("Rolling", &[(&["ThrottleFull"], "Full thrust"), (&["RollLeft", "RollRight"], "Keep it straight"), (&["PitchUp"], "At {off} kt, pull gently"), (&["ThrottleCut"], "Thrust idle"), (&["ThrottleDown"], "Reverse, pressed again at idle"), (&["Brakes"], "Brakes")]),
+        Moment::Lift => ("Take-off", &[(&["PitchUp"], "Pull gently, to 12 degrees"), (&["Gear"], "Wheels up once it climbs"), (&["ThrottleDown"], "Ease the thrust back at 1,500 ft")]),
+        Moment::Land => ("Low and slow", &[(&["FlapsDown"], "Flaps a stop further"), (&["Gear"], "Wheels down"), (&["ThrottleDown", "ThrottleUp"], "Thrust, hold {down} kt"), (&["PitchUp"], "Lift the nose at 40 ft"), (&["ThrottleFull"], "Full thrust to go around")]),
+        Moment::Fly => ("Flying", &[(&["RollLeft", "RollRight"], "Further out, steeper turn"), (&["PitchDown", "PitchUp"], "Nose down, up; it stays there"), (&["ThrottleDown", "ThrottleUp"], "Thrust down, up"), (&["FlapsUp", "FlapsDown"], "Flaps up, down"), (&["Gear"], "Wheels up, down"), (&["Autopilot"], "Autopilot")]),
+        Moment::Cold => return None,
+    })
+}
 /// The same in every moment.
 const ALWAYS: [(&[&str], &str); 5] = [(&["Radio"], "Radio, ground crew"), (&["ViewCockpit", "ViewChase", "ViewOrbit"], "Cockpit, chase, orbit"), (&["NextView"], "Next view"), (&["MouseYoke"], "Mouse steers, on or off"), (&["Reset"], "Start again")];
 
 /// Speeds in knots at which each aircraft lifts off and comes in to land.
-fn speeds(aircraft: &str) -> (f64, f64) { match aircraft { "dhc6" => (70.0, 80.0), "dr400" => (54.0, 70.0), "pc6" => (55.0, 65.0), "a320" => (145.0, 137.0), _ => (55.0, 65.0) } }
+fn speeds(aircraft: &str) -> (f64, f64) { match aircraft { "dhc6" => (70.0, 80.0), "dr400" => (54.0, 70.0), "pc6" => (55.0, 65.0), "a320" => (145.0, 137.0), "b789" => (155.0, 147.0), "b78x" => (158.0, 150.0), "a359" => (150.0, 140.0), "a388" => (150.0, 145.0), _ => (55.0, 65.0) } }
 
 pub fn moment(f: &Flight, off: f64, was: Option<Moment>) -> Moment {
     let running = f.engines.iter().any(|e| e.running);
@@ -67,7 +78,7 @@ pub fn guide(mut commands: Commands, desk: Res<Desk>, mut settings: ResMut<Setti
     let is = (settings.mouse, settings.invert_mouse, settings.auto_rudder); let fresh = b.changed(time.delta_secs()) | (std::mem::replace(&mut *set, is) != is); if b.list.actions.is_empty() { b.read() }
     if !fresh && (*shown == Some(now) || (shown.is_some() && wish.1 < 0.7)) { return }
     for e in &old { commands.entity(e).despawn() } *shown = Some(now);
-    let (title, own) = Some(()).filter(|_| !flight.notch.is_empty()).and_then(|_| airliner(now)).unwrap_or_else(|| lines(now));
+    let (title, own) = Some(()).filter(|_| !flight.notch.is_empty()).and_then(|_| airliner(now)).or_else(|| common::liner::big(&setup.aircraft).then(|| heavy(now)).flatten()).unwrap_or_else(|| lines(now));
     commands.spawn((Guide, Node { position_type: PositionType::Absolute, right: px(24), top: px(24), width: px(318), padding: UiRect::axes(px(16), px(12)), ..column(7.0) }, BackgroundColor(PAPER.with_alpha(0.9)), GlobalZIndex(6))).with_children(|p| {
         p.spawn(f.sign(title, 22.0, MAGENTA));
         let line = |p: &mut ChildSpawnerCommands, ids: &[&str], what: &str| {

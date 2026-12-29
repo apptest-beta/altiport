@@ -82,10 +82,11 @@ pub fn reach(time: Res<Time>, paused: Res<Paused>, stage: Res<State<Stage>>, fli
         return
     }
     let away = b.away; let mut mine = None; let Some(k) = b.field else { b.own = None; return }; let dt = if paused.0 { 0.0 } else { time.delta_secs().min(0.1) };
+    let here = { let ahead = common::liner::mark(&setup.aircraft); if ahead == 0.0 { (flight.lat, flight.lon) } else { geo::offset(flight.lat, flight.lon, flight.heading, ahead) } }; let ours = common::liner::flown(&setup.aircraft).map(|f| f.0);
     let calm = flight.on_ground && flight.gs_kt < 0.5 && flight.engines.iter().all(|e| !e.running && e.n1 < 12.0);
     for b in &mut b.all {
-        let own = b.at.map(|p| geo::distance_bearing((flight.lat, flight.lon), p).0); let wanted = match own { /* The player's own aircraft, once its engines are off. */ Some(d) if d < 30.0 && setup.aircraft == "a320" => d < 3.5 && calm && !away, _ => b.spot.is_some_and(|s| resting(&airports()[k], s) || busy.boarding(s)) }; b.now = (b.now + dt / REACHING * if wanted { 1.0 } else { -1.0 }).clamp(0.0, 1.0); if own.is_some_and(|d| d < 3.5) { mine = Some(b.now) }
-        let t = b.now as f64; let t = t * t * (3.0 - 2.0 * t); if let Some(f) = b.rests.or_else(|| b.spot.and_then(|s| busy.visitor(s))) { b.door = f.door } else if t == 0.0 { b.door = [0.0; 3] }
+        let own = b.at.map(|p| geo::distance_bearing(here, p).0); let wanted = match own { /* The player's own aircraft, once its engines are off. */ Some(d) if d < 30.0 && ours.is_some() => d < 3.5 && calm && !away, _ => b.spot.is_some_and(|s| resting(&airports()[k], s) || busy.boarding(s)) }; b.now = (b.now + dt / REACHING * if wanted { 1.0 } else { -1.0 }).clamp(0.0, 1.0); if own.is_some_and(|d| d < 3.5) { mine = Some(b.now) }
+        let t = b.now as f64; let t = t * t * (3.0 - 2.0 * t); if let Some(f) = ours.filter(|_| own.is_some_and(|d| d < 3.5)).or(b.rests).or_else(|| b.spot.and_then(|s| busy.visitor(s))) { b.door = f.door } else if t == 0.0 { b.door = [0.0; 3] }
         // The aircraft points a quarter turn to the left of where the cab looks.
         let r = b.facing.to_radians(); let (right, back) = (DVec2::new(r.sin(), r.cos()), DVec2::new(r.cos(), -r.sin())); let docked = b.docked + back * b.door[0] - right * b.door[1]; let cab = b.aside.lerp(docked, t); let pose = Pose::to(cab, b.base, b.facing, b.up + b.door[2] * t); if b.drawn == Some(pose) { continue }
         let mut all = true; for (n, e) in b.parts.iter().enumerate() { if let Ok(mut p) = places.get_mut(*e) { *p = pose.hung(n, b.lift as f32) } else { all = false } } if all { b.drawn = Some(pose) }

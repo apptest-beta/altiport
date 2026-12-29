@@ -120,3 +120,17 @@ impl Rig {
         for s in &x { b.extend(((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()) } std::fs::write(root.join(format!("shots/voices/{name}.wav")), b).unwrap(); println!("WRITTEN {name} {:.1} s", x.len() as f32 / voice::RATE as f32);
     }
 }
+#[test] fn the_big_jets_are_heard_inside_and_out() {
+    struct Flat; impl fdm::Ground for Flat { fn sample(&self, _: f64, _: f64) -> (f64, [f64; 3]) { (430.0, [0.0, 0.0, 1.0]) } }
+    for id in ["b789", "b78x", "a359", "a388"] {
+        let m = sim::aircraft(id); assert_eq!(m.id, id); let mut a = fgsys::Aircraft::load(&sim::root().join(m.dir), m.set, &sim::fgdata(), Box::new(Flat)).unwrap(); a.place(&sim::Placement { lat: 46.238, lon: 6.109, alt_m: 430.0, heading: 44.0, airspeed_kt: 0.0, on_ground: true, engines_running: true, fuel: 0.4 }).unwrap();
+        let (mut hum, mut tones) = (vec![], vec![]); let mut player: Player<Memory> = Player::new().unwrap(); player.board(&a.props, &a.sounds().unwrap(), &a.paths); player.shelf.wait();
+        let missing: Vec<_> = player.voices.iter().filter(|v| player.shelf.get(&v.effect.file).is_none()).map(|v| v.effect.file.file_name().unwrap().to_owned()).collect(); println!("{id}: {} sounds, missing {missing:?}", player.voices.len()); assert!(player.voices.len() > 20 && missing.len() < 4);
+        let mut r = Rig { others: vec![], player, props: a.props.clone(), flight: sim::Flight::default(), eye: Eye { inside: true, cut: false, ..default() }, settings: Settings { volume: 1.0, engine_volume: 1.0, outside_volume: 1.0, interface_volume: 1.0, ..default() }, flying: true, loading: false, paused: false };
+        for (power, inside) in [(0.0, true), (0.0, false), (0.9, true), (0.9, false)] {
+            a.command(sim::Command::ThrottleSet(power)); a.props.node("/sim/current-view/internal").set_bool(inside); for _ in 0..(if inside { 480 } else { 10 }) { a.update(&sim::Pilot { inside, ..default() }, &sim::Air::default(), &sim::Clock::default(), 1.0 / 60.0) }
+            r.eye.inside = inside; r.eye.pos = if inside { DVec3::new(-0.5, 2.0, -25.0) } else { DVec3::new(-40.0, 0.0, 0.0) }; r.eye.cut = true; r.listen(0.1); r.eye.cut = false; let (l, _, tone) = r.listen(1.5); hum.push(l); tones.push(tone);
+        }
+        println!("{id}: idle {:.3} inside, {:.3} outside; power {:.3} inside, {:.3} outside", hum[0], hum[1], hum[2], hum[3]); assert!(hum.iter().all(|h| *h > 0.004 && *h < 0.6), "{hum:?}"); assert!((0..2).all(|i| hum[i + 2] > hum[i] * 1.1 || tones[i + 2] > tones[i] * 1.15), "{hum:?} {tones:?}");
+    }
+}

@@ -52,13 +52,15 @@ pub fn wind(from: f64, kt: f64, gust_kt: f64) -> Words {
 /// North, east, south or west.
 pub fn quarter(deg: f64) -> Words { let q = ["north", "east", "south", "west"][((deg.rem_euclid(360.0) + 45.0) / 90.0) as usize % 4]; Words::new(q, q) }
 
+/// The type as crews say it on the radio.
+pub fn kind(aircraft: &str) -> &'static str { match aircraft { "b789" => "Boeing 787-9", "b78x" => "Boeing 787-10", "a359" => "A350", "a388" => "A380", _ => "A320" } }
 /// How the aircraft is called: in full, and as it is shortened once a station has answered.
 #[derive(Clone, Debug, Default, PartialEq)] pub struct Call { pub long: Words, pub short: Words }
 /// An airliner has its airline's name and a flight number, others the letters painted on them.
 pub fn callsign(aircraft: &str, livery: Option<&str>, dice: u64) -> Call {
     let paint = livery.unwrap_or_else(|| common::sim::aircraft(aircraft).paints.first().map_or("", |p| p.0));
-    if aircraft == "a320" {
-        let name = [("Scandinavian", "Scandinavian"), ("British", "Speedbird"), ("Swiss", "Swiss"), ("Austrian", "Austrian"), ("Delta", "Delta"), ("American", "American")].iter().find(|n| paint.starts_with(n.0)).map_or("Scandinavian", |n| n.1); let n = 200 + dice % 700;
+    if common::liner::flown(aircraft).is_some() {
+        let name = [("Scandinavian", "Scandinavian"), ("British", "Speedbird"), ("Swiss", "Swiss"), ("Austrian", "Austrian"), ("Delta", "Delta"), ("American", "American"), ("KLM", "KLM"), ("DLH", "Lufthansa"), ("Lufthansa", "Lufthansa"), ("THY", "Turkish"), ("TOM", "Tomjet"), ("BAW", "Speedbird"), ("SIA", "Singapore"), ("Singapore", "Singapore"), ("ANA", "All Nippon"), ("AFR", "Airfrans"), ("Air France", "Airfrans"), ("FIN", "Finnair"), ("QTR", "Qatari"), ("CPA", "Cathay"), ("ETH", "Ethiopian"), ("HVN", "Vietnam"), ("Emirates", "Emirates"), ("Qantas", "Qantas"), ("Etihad", "Etihad"), ("Malaysia", "Malaysian"), ("AirChina", "Air China")].iter().find(|n| paint.starts_with(n.0)).map_or("Scandinavian", |n| n.1); let n = 200 + dice % 700;
         let w = Words::new(format!("{name} {n}"), format!("{} {}", name.to_lowercase(), spell(&n.to_string()))); return Call { long: w.clone(), short: w }
     }
     // "OH-CTL (HD livery)", "Bouloc Charlie (F-GOCC)", "N35799 (HD livery)".
@@ -80,6 +82,8 @@ mod tests {
         assert_eq!(w, Words::new("SAS 1, wind 3, runway 04, cleared for take-off, Lyon Tower", "scandinavian one wind three runway zero four cleared for takeoff"));
     }
     #[test] fn everybody_has_a_name() {
+        assert_eq!(callsign("b789", Some("KLM KLM Royal Dutch Airlines (PH-BHP)"), 0).long.text, "KLM 200"); assert!(callsign("a388", None, 5).long.text.starts_with("Emirates ")); assert!(callsign("a359", Some("CPA Cathay Pacific Airways"), 9).long.text.starts_with("Cathay "));
+        for m in common::sim::AIRCRAFT.iter().filter(|m| m.seats > 100) { for p in m.paints { let c = callsign(m.id, Some(p.0), 7).long; assert!(c.text.chars().any(|k| k.is_ascii_digit()) && !c.text.contains('-'), "{}: {}", p.0, c.text) } }
         assert!(callsign("a320", None, 251).long.text == "Scandinavian 451"); assert_eq!(callsign("a320", Some("British Airways (G-TTNR)"), 0).long.spoken, "speedbird two zero zero");
         let c = callsign("c172p", None, 0); assert_eq!((c.long.text.as_str(), c.short.text.as_str(), c.short.spoken.as_str()), ("OH-CTL", "O-TL", "oscar tango lima")); assert_eq!(callsign("dr400", None, 0).long.text, "F-GNNE"); assert_eq!(callsign("pc6", Some("Bouloc Charlie (F-GOCC)"), 0).long.text, "F-GOCC"); assert_eq!(callsign("dhc6", None, 0).long.text, "F-ALTI"); assert_eq!(callsign("c172p", Some("N35799 (HD livery)"), 0).long.text, "N35799");
     }

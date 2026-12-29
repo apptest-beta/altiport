@@ -104,7 +104,7 @@ globals.flightplan = func(path = nil) { return path != nil ? nil : _active == ni
 # Files stay untouched: nothing is read from or written to the pilot's folders by scripts.
 foreach (var f; ["write_properties", "writexml", "readxml", "readfile", "stat", "open", "close", "readln", "write", "directory"]) if (io[f] == nil) io[f] = func { return nil };
 globals.directory = func { return [] }; globals.parsexml = func { return nil }; globals.addcommand = func { };
-canvas.NDStyles = {}; canvas.default_hash = func(h, d) { if (h == nil) h = {}; foreach (var k; keys(d)) if (h[k] == nil) h[k] = d[k]; return h };
+canvas.NDStyles = {}; canvas.default_hash = func(h, d) { if (h == nil) h = {}; if (d == nil) return h; foreach (var k; keys(d)) if (h[k] == nil) h[k] = d[k]; return h };
 # Positions as points in space, in metres from the middle of the earth.
 geo.Coord.xyz = func { var (p, l) = [me._lat * D, me._lon * D]; var (a, e) = [6378137, 0.00669437999014]; var n = a / math.sqrt(1 - e * math.pow(math.sin(p), 2)); return [(n + me._alt) * math.cos(p) * math.cos(l), (n + me._alt) * math.cos(p) * math.sin(l), (n * (1 - e) + me._alt) * math.sin(p)] };
 geo.Coord.set_xyz = func(x, y, z) { var (a, e) = [6378137, 0.00669437999014]; var r = math.sqrt(x * x + y * y); var p = math.atan2(z, r * (1 - e)); var n = a; for (var i = 0; i < 4; i += 1) { n = a / math.sqrt(1 - e * math.pow(math.sin(p), 2)); p = math.atan2(z + e * n * math.sin(p), r) } me._lat = p / D; me._lon = math.atan2(y, x) / D; me._alt = r / math.cos(p) - n; return me };

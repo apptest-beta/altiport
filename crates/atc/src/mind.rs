@@ -45,7 +45,8 @@ struct Item { pause: f64, voice: Voice, words: Words, then: Option<Then> }
 #[derive(Default, Clone, Copy)] struct Told { entered: bool, departed: bool, landed: bool }
 
 pub struct Mind {
-    pub call: Call, airliner: bool, need: (f64, f64), pub phase: Phase, pub place: Option<Arc<Place>>, /// The field whose taxiways are needed; whoever runs this brings them.
+    pub call: Call, /// Its type as crews say it, and half its span.
+    pub kind: &'static str, pub half: f64, airliner: bool, need: (f64, f64), pub phase: Phase, pub place: Option<Arc<Place>>, /// The field whose taxiways are needed; whoever runs this brings them.
     pub wants: Option<usize>,
     pub runway: Option<End>, pub route: Option<Arc<Route>>, /// Metres of the way that may be used, and how far along the aircraft is.
     pub allowed: f64, along: f64, pub push: bool, pub face: Option<f64>, stand: Option<usize>, pushed: bool, qnh_known: bool,
@@ -66,7 +67,7 @@ const RUNWAYS: [&str; 12] = ["runway0", "runway1", "runway2", "runway3", "runway
 impl Mind {
     /// `takeoff_m` is what the aircraft needs at sea level.
     pub fn new(call: Call, airliner: bool, takeoff_m: f64) -> Self {
-        Self { call, airliner, need: if airliner { (takeoff_m * 1.05, 1_600.0) } else { (takeoff_m * 1.4, takeoff_m * 1.2) }, phase: Phase::Parked, place: None, wants: None, runway: None, route: None, allowed: 0.0, along: 0.0, push: false, face: None, stand: None, pushed: false, qnh_known: false, queue: default(), quiet: 0.0, last: None, known: default(), menu: false, near: vec![], pending: None, chosen: None,
+        Self { call, kind: "A320", half: 17.1, airliner, need: if airliner { (takeoff_m * 1.05, 1_600.0) } else { (takeoff_m * 1.4, takeoff_m * 1.2) }, phase: Phase::Parked, place: None, wants: None, runway: None, route: None, allowed: 0.0, along: 0.0, push: false, face: None, stand: None, pushed: false, qnh_known: false, queue: default(), quiet: 0.0, last: None, known: default(), menu: false, near: vec![], pending: None, chosen: None,
             told: default(), reason: None, leg: None, side: 0.0, since: 0.0, patience: 0, again: false, handed: false, welcomed: false, astray: 0.0, climbing: 0.0, air: false, fresh: true, was: None, tick: 0.0, flow: None, voice: Voice::Ground, rest: 0.0, leaving: None, came: false, spot: None, nosed: false, mayday: false, hold: 0.0, why: Wait::Busy, gust: false, plan: default(), trip: default(), filed: None }
     }
     fn need(&self, landing: bool) -> Need { Need { airliner: self.airliner, long_m: if landing { self.need.1 } else { self.need.0 } } }
@@ -234,7 +235,7 @@ impl Mind {
     }
     /// Which side to leave the runway on: where the stands are, if there is a way off ahead.
     fn way_off(&self, seen: &Seen, p: &Place) -> Option<&'static str> {
-        let e = self.runway?; let at = p.local(seen.at); let l = &p.net.lanes[e.0]; let s = if e.1 == 0 { 1.0 } else { -1.0 }; let places = p.a.places(); let to = *p.free_stands(at, self.airliner, seen.planes).first()?; let side = |q: DVec2| l.along_right(q).1 * s; let want = side(p.local((places[to].lat, places[to].lon))); let here = l.along_right(at).0;
+        let e = self.runway?; let at = p.local(seen.at); let l = &p.net.lanes[e.0]; let s = if e.1 == 0 { 1.0 } else { -1.0 }; let places = p.a.places(); let to = *p.free_stands(at, self.airliner.then_some(self.half), seen.planes).first()?; let side = |q: DVec2| l.along_right(q).1 * s; let want = side(p.local((places[to].lat, places[to].lon))); let here = l.along_right(at).0;
         let off = |right: bool| p.net.mouths.iter().any(|m| m.lane == e.0 && (m.middle - here) * s > 60.0 && (side(p.net.node(m.node)) > 0.0) == right); let right = want > 0.0; if off(right) { Some(if right { "right" } else { "left" }) } else { None }
     }
     /// Who keeps the player from being cleared to land: somebody on the runway, true, or ahead on final, false.
@@ -327,7 +328,7 @@ impl Mind {
     }
     /// To a free stand, over the taxiways.
     fn home(&mut self, seen: &Seen, p: &Arc<Place>, asked: Option<Words>) {
-        let at = p.local(seen.at); let nose = way(seen.heading); let places = p.a.places(); let free = p.free_stands(at, self.airliner, seen.planes); let found = free.iter().take(8).find_map(|&s| Some((s, p.way_in(at, Some(nose), places[s])?)));
+        let at = p.local(seen.at); let nose = way(seen.heading); let places = p.a.places(); let free = p.free_stands(at, self.airliner.then_some(self.half), seen.planes); let found = free.iter().take(8).find_map(|&s| Some((s, p.way_in(at, Some(nose), places[s])?)));
         let (stand, route) = match found { Some((s, r)) => (Some(s), Some(r)), None => (free.first().copied(), None) }; let green = if route.is_some() { ", follow the greens" } else { "" }; let v = self.floor();
         let w = match stand.and_then(|s| p.stand_number(s)) { Some(n) => fill(&format!("taxi to stand {{n}}{green}"), &[("n", &words::number(n))]), None => plain(&format!("taxi to parking{green}")) };
         self.leaving = p.on_runway(at); self.talk(v, asked, w, true, move |m| { m.sit(stand); m.set_route(route); m.go(Phase::In) })

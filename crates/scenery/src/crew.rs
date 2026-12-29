@@ -34,18 +34,26 @@ impl Line {
     pub fn way(&self, s: f64) -> f64 { let l = self.length(); let (a, b) = ((s - 1.2).clamp(0.0, l), (s + 1.2).clamp(0.0, l)); heading(self.at(b) - self.at(a)) }
 }
 
-/// From the aircraft's own zero ahead to the nose wheel and to the main wheels, and between them.
-const NOSE_WHEEL: f64 = 13.8; const MAIN_WHEELS: f64 = 1.16; const BETWEEN: f64 = 12.64;
+/// From the middle of the stand ahead to the nose wheel. Every airliner stops with its nose at the same place, so this is the same for all of them.
+const NOSE_WHEEL: f64 = 13.8;
+/// What the crew has to know of the aircraft: between its nose wheel and its main wheels, half its span, how far its tail is behind the middle of the stand, and how much further back and out its doors are than an A320's.
+#[derive(Clone, Copy, Debug)] pub struct Body { pub between: f64, pub half: f64, pub tail: f64, pub door: (f64, f64) }
+pub const SMALL: Body = Body { between: 12.64, half: 17.9, tail: 18.8, door: (0.0, 0.0) };
+impl Body {
+    pub fn of(id: &str) -> Self { match common::liner::flown(id) { Some((f, _)) if f.size > 0 => Self { between: f.base, half: f.half, tail: f.nose + f.tail - common::liner::A320.nose, door: (f.door[0], f.door[1]) }, _ => SMALL } }
+    fn main(&self) -> f64 { NOSE_WHEEL - self.between }
+}
 /// How the tug turns the nose wheel to bring the main wheels back along a line, degrees to the right. `s` is how far they have come on it.
-pub fn steer(line: &Line, s: &mut f64, main: DVec2, ahead: f64) -> f64 {
+pub fn steer(line: &Line, s: &mut f64, main: DVec2, ahead: f64, b: &Body) -> f64 {
     let near = |u: f64| line.at(u).distance_squared(main); let mut best = *s; for k in 0..=12 { let u = (*s + k as f64 * 0.25).min(line.length()); if near(u) < near(best) { best = u } } *s = best;
     // Aims at a point some metres on; beyond its end the line goes straight on.
-    let aim = *s + 7.0; let over = aim - line.length(); let to = if over > 0.0 { line.at(line.length()) + way(line.way(line.length())) * over } else { line.at(aim) }; let d = to - main; let right = d.dot(way(ahead + 90.0)); (BETWEEN * 2.0 * right / d.length_squared().max(1.0)).atan().to_degrees().clamp(-58.0, 58.0)
+    let aim = *s + 7.0 * b.between / SMALL.between; let over = aim - line.length(); let to = if over > 0.0 { line.at(line.length()) + way(line.way(line.length())) * over } else { line.at(aim) }; let d = to - main; let right = d.dot(way(ahead + 90.0)); (b.between * 2.0 * right / d.length_squared().max(1.0)).atan().to_degrees().clamp(-58.0, 58.0)
 }
 /// One way to be pushed: the line for the main wheels from the stand, and where the nose points in the end, true degrees.
 #[derive(Clone, Debug)] pub struct Push { pub line: Line, pub face: f64 }
 /// All the ways off a place, tail first onto the taxi line behind it. Nothing may stand where wings and tail swing round.
-pub fn pushes(net: &Net, place: &Place) -> Vec<Push> {
+pub fn pushes(net: &Net, place: &Place, b: &Body) -> Vec<Push> {
+    let more = b.half - SMALL.half; let longer = b.between - SMALL.between; let b = *b;
     let here = net.local(place.lat, place.lon); let back = -way(place.heading); let own = |p: DVec2| { let d = p - here; DVec2::new(d.dot(way(place.heading + 90.0)), d.dot(way(place.heading))) };
     let room = |from: DVec2, to: DVec2, wide: f64| (0..=10).all(|i| { let p = from.lerp(to, i as f64 / 10.0); net.stands.iter().all(|s| s.distance(here) < 6.0 || s.distance(p) > wide) });
     let mut found: Vec<(f64, DVec2)> = net.pieces().filter_map(|(a, b)| { let t = (b - a).normalize_or_zero(); let cross = back.perp_dot(t); if cross.abs() < 0.4 { return None } let u = (a - here).perp_dot(t) / cross; let q = here + back * u; let along = (q - a).dot(t); (u > 24.0 && u < 150.0 && along > -1.0 && along < a.distance(b) + 1.0).then_some((u, t)) }).collect();
@@ -53,14 +61,14 @@ pub fn pushes(net: &Net, place: &Place) -> Vec<Push> {
     for (u, t) in found.into_iter().filter(|f| Some(f.0) == first || f.0 < first.unwrap() + 45.0) { let q = here + back * u;
         for face in [t, -t] { let h = heading(face); if out.iter().any(|o| part(o.face - h).abs() < 40.0) { continue }
             // Where stands lie at a slant one way round is a hairpin; only what ends well is offered.
-            let push = |d: f64| { let e = q - face * d; if !(room(q, e, 38.0) && room(here + back * u * 0.7, q, 34.0)) { return None } let p = Push { line: Line::new(&[own(here), own(q), own(e)], 17.0), face: h }; let (off, turned, worst) = rehearse(&p, place); (off < 2.0 && turned < 6.0 && worst < 3.0).then_some(p) };
-            if let Some(p) = [52.0, 60.0, 44.0, 36.0].into_iter().find_map(push) { out.push(p) } } }
+            let push = |d: f64| { let e = q - face * d; if !(room(q, e, 38.0 + more) && room(here + back * u * 0.7, q, 34.0 + more)) { return None } let p = Push { line: Line::new(&[own(here), own(q), own(e)], 17.0), face: h }; let (off, turned, worst) = rehearse(&p, place, &b); (off < 2.0 && turned < 6.0 && worst < 3.0).then_some(p) };
+            if let Some(p) = [52.0, 60.0, 44.0, 36.0].into_iter().map(|d| d + longer * 2.0).find_map(push) { out.push(p) } } }
     out
 }
 /// Rolls a make-believe airliner back along a line the way the tug does. Returns how far from the line's end it stops, how many degrees its nose is off, and how far beside the line it came.
-fn rehearse(w: &Push, place: &Place) -> (f64, f64, f64) {
-    let (mut p, mut h, mut s, mut turned, mut worst) = (DVec2::new(0.0, MAIN_WHEELS), 0.0f64, 0.0, 0.0f64, 0.0f64); let dt = 1.0 / 20.0;
-    for _ in 0..20 * 400 { let want = steer(&w.line, &mut s, p, h); turned += (want - turned).clamp(-14.0 * dt, 14.0 * dt); let left = w.line.length() - s; if left < 0.35 { break } let v = pace(left, turned); p -= way(h) * v * dt; h -= (v / BETWEEN * turned.to_radians().tan()).to_degrees() * dt; let k = (s / w.line.step) as usize; worst = worst.max((k.saturating_sub(24)..(k + 24).min(w.line.points.len())).map(|k| w.line.points[k].distance(p)).fold(f64::MAX, f64::min)) }
+fn rehearse(w: &Push, place: &Place, b: &Body) -> (f64, f64, f64) {
+    let (mut p, mut h, mut s, mut turned, mut worst) = (DVec2::new(0.0, b.main()), 0.0f64, 0.0, 0.0f64, 0.0f64); let dt = 1.0 / 20.0;
+    for _ in 0..20 * 400 { let want = steer(&w.line, &mut s, p, h, b); turned += (want - turned).clamp(-14.0 * dt, 14.0 * dt); let left = w.line.length() - s; if left < 0.35 { break } let v = pace(left, turned); p -= way(h) * v * dt; h -= (v / b.between * turned.to_radians().tan()).to_degrees() * dt; let k = (s / w.line.step) as usize; worst = worst.max((k.saturating_sub(24)..(k + 24).min(w.line.points.len())).map(|k| w.line.points[k].distance(p)).fold(f64::MAX, f64::min)) }
     (p.distance(w.line.at(w.line.length())), part(h + place.heading - w.face).abs(), worst)
 }
 /// How fast it is pushed, metres a second: slower round bends, and gently to a stop.
@@ -85,9 +93,12 @@ const KINDS: [Kind; 5] = [
 /// How the pieces of a kind are turned against the way it drives.
 const TURNED: [f32; 5] = [180.0, 0.0, 90.0, 0.0, -90.0];
 /// Where a vehicle stops at an aircraft and which way it then points, by way of which corners. Everybody comes along behind the stands from the right.
-fn path(kind: usize, a320: bool, half: f64) -> Vec<DVec2> {
-    let p = DVec2::new; if !a320 { let x = half + 3.2; return vec![p(70.0, -26.0), p(x, -26.0), p(x, -0.5)] }
-    match kind { FUEL => vec![p(120.0, -47.0), p(13.6, -47.0), p(13.6, 3.0)], FOOD => vec![p(120.0, -47.0), p(18.6, -47.0), p(18.6, 14.54), p(6.62, 14.54)], BELT => vec![p(120.0, -47.0), p(18.0, -47.0), p(18.0, -7.93), p(6.2, -7.93)], BAGS => vec![p(120.0, -47.0), p(9.2, -47.0), p(9.2, -13.5)], _ => vec![p(120.0, -47.0), p(-18.4, -47.0), p(-18.4, 14.0), p(-4.65, 14.0)] }
+fn path(kind: usize, a320: bool, b: &Body) -> Vec<DVec2> {
+    let p = DVec2::new; if !a320 { let x = b.half + 3.2; return vec![p(70.0, -26.0), p(x, -26.0), p(x, -0.5)] }
+    if b.half < 20.0 { return match kind { FUEL => vec![p(120.0, -47.0), p(13.6, -47.0), p(13.6, 3.0)], FOOD => vec![p(120.0, -47.0), p(18.6, -47.0), p(18.6, 14.54), p(6.62, 14.54)], BELT => vec![p(120.0, -47.0), p(18.0, -47.0), p(18.0, -7.93), p(6.2, -7.93)], BAGS => vec![p(120.0, -47.0), p(9.2, -47.0), p(9.2, -13.5)], _ => vec![p(120.0, -47.0), p(-18.4, -47.0), p(-18.4, 14.0), p(-4.65, 14.0)] } }
+    // The big ones: behind their longer tails, under their higher wings, and to doors further back and out.
+    let lane = -(b.tail + 28.2); let (back, out) = b.door; let hold = 18.8 - 0.63 * (18.8 + b.tail); let clear = b.half + 1.5;
+    match kind { FUEL => vec![p(120.0, lane), p(b.half * 0.62, lane), p(b.half * 0.62, -9.0)], FOOD => vec![p(120.0, lane), p(clear, lane), p(clear, 14.54 - back), p(6.62 + out, 14.54 - back)], BELT => vec![p(120.0, lane), p(17.0, lane), p(17.0, hold), p(6.2 + out, hold)], BAGS => vec![p(120.0, lane), p(9.4 + out, lane), p(9.4 + out, hold - 5.6)], _ => vec![p(120.0, lane), p(-clear, lane), p(-clear, 14.0 - back), p(-4.65 - out, 14.0 - back)] }
 }
 #[derive(Clone, Copy, PartialEq, Debug)] enum Doing { Coming, /// Seconds it has been at work.
     There(f32), /// Backwards as it came, up to the lane behind the stand, and then away.
@@ -125,7 +136,7 @@ struct Guide { root: Entity, body: Entity, wands: [Entity; 2], at: (f64, f64), h
     Halt, Unhooking(f32), Gone }
 #[derive(Resource, Default)] pub struct Crew {
     /// The stand the aircraft is on, or was pushed off.
-    place: Option<Place>, begun: bool, a320: bool, half: f64, trucks: Vec<Truck>, ways: Vec<Push>, looking: Option<Task<Vec<Push>>>, chosen: Option<Push>, pub stage: Stage, s: f64, turned: f64, ended: bool, warned: bool,
+    place: Option<Place>, begun: bool, a320: bool, size: Option<Body>, trucks: Vec<Truck>, ways: Vec<Push>, looking: Option<Task<Vec<Push>>>, chosen: Option<Push>, pub stage: Stage, s: f64, turned: f64, ended: bool, warned: bool,
     /// The tug: its body and lamp, where it is on its way home, and how far it has come.
     tug: Option<(Entity, Entity)>, /// On its way to an aircraft that has come in, tail first, metres still to go.
     coming: Option<(Line, f64)>, home: Option<(Place, Line, f64)>, tug_at: Option<((f64, f64), f64)>,
@@ -149,17 +160,17 @@ fn empty(c: &mut Crew, commands: &mut Commands) {
     let (figures, wand, bulb) = (std::mem::take(&mut c.figures), c.wand.take(), c.bulb.take()); *c = Crew { figures, wand, bulb, ..default() };
 }
 /// Metres from the middle to a wing tip.
-fn span(id: &str) -> f64 { match id { "a320" => 17.9, "dhc6" => 9.9, "pc6" => 7.9, "dr400" => 4.4, _ => 5.5 } }
+fn span(id: &str) -> f64 { match id { "dhc6" => 9.9, "pc6" => 7.9, "dr400" => 4.4, _ => 5.5 } }
 
 type Things<'w, 's> = Query<'w, 's, (&'static mut MapPos, &'static mut Transform, &'static mut Visibility), With<Steady>>;
 /// The crew's work, before the camera moves, so that everything is where the aircraft is.
 #[allow(clippy::too_many_arguments)]
 pub fn work((time, paused, clock): (Res<Time>, Res<Paused>, Res<Clock>), (flight, setup, land, traffic): (Res<Flight>, Res<Setup>, Res<Land>, Res<Traffic>), mut crew: ResMut<Crew>, mut bridges: ResMut<Bridges>, mut towed: ResMut<Towed>, (cleared, mut handling, mut radio): (Res<Cleared>, ResMut<Handling>, ResMut<Radio>),
     mut asks: MessageReader<Ask>, mut says: MessageWriter<Say>, mut dos: MessageWriter<Do>, mut commands: Commands, mut things: Things, mut parts: Query<&mut Transform, Without<Steady>>, mut meshes: ResMut<Assets<Mesh>>, mut paints: ResMut<Assets<StandardMaterial>>) {
-    let c = &mut *crew; let dt = if paused.0 { 0.0 } else { time.delta_secs_f64().min(0.1) }; let here = (flight.lat, flight.lon);
+    let c = &mut *crew; let dt = if paused.0 { 0.0 } else { time.delta_secs_f64().min(0.1) }; let here = { let ahead = common::liner::mark(&setup.aircraft); if ahead == 0.0 { (flight.lat, flight.lon) } else { geo::offset(flight.lat, flight.lon, flight.heading, ahead) } };
     // Set back to the start of the flight, or somewhere else altogether: the crew begins anew as well.
     if c.last.is_some_and(|l| geo::distance_bearing(l, here).0 > 60.0) { empty(c, &mut commands); towed.0 = None; bridges.away = false; *handling = default(); radio.crew.clear() } c.last = Some(here); if !flight.on_ground { c.flown = true }
-    if !c.begun { c.begun = true; c.a320 = setup.aircraft == "a320"; c.half = span(&setup.aircraft); c.since = time.elapsed_secs_f64();
+    if !c.begun { c.begun = true; c.a320 = common::liner::flown(&setup.aircraft).is_some(); c.size = Some(if c.a320 { Body::of(&setup.aircraft) } else { Body { half: span(&setup.aircraft), ..SMALL } }); c.since = time.elapsed_secs_f64();
         if let Start::Stand { .. } = &setup.start && flight.on_ground { settle(c, Place { lat: here.0, lon: here.1, heading: flight.heading }, false, &mut commands, &mut meshes, &mut paints); handling.parked = true; if c.a320 && !flight.engines.iter().any(|e| e.running) { dos.write(Do(Command::Chocks(true))); } } }
     if let Some(t) = &mut c.looking && let Some(w) = block_on(poll_once(t)) { c.ways = w; c.looking = None }
     let own = Place { lat: here.0, lon: here.1, heading: flight.heading }; let rolling = flight.gs_kt > 1.2 && towed.0.is_none();
@@ -198,9 +209,9 @@ pub fn work((time, paused, clock): (Res<Time>, Res<Paused>, Res<Clock>), (flight
         Stage::Clearing => if calm { c.stage = Stage::Hooking(0.0) },
         Stage::Hooking(t) => { let t = t + dt as f32; c.stage = if t < HOOK { Stage::Hooking(t) } else { dos.write(Do(Command::Chocks(false))); if brake { say(&mut says, "Tug connected, chocks away. Release the parking brake, captain.", "connected"); Stage::Brake } else { say(&mut says, "Tug connected. Here we go.", "connected"); Stage::Pushing } } }
         Stage::Brake => { tow = Some(sim::Tow { speed: 0.0, steer: c.turned }); if !brake { c.stage = Stage::Pushing; say(&mut says, "Brake released, thank you. Pushing back. You can start your engines.", "thank you") } }
-        Stage::Pushing => { let place = c.place.unwrap_or(own); let ahead = part(flight.heading - place.heading); let main = place.see(here.0, here.1) + way(ahead) * MAIN_WHEELS; let w = c.chosen.get_or_insert_with(|| straight(&place)); let want = steer(&w.line, &mut c.s, main, ahead); c.turned += (want - c.turned).clamp(-14.0 * dt, 14.0 * dt);
+        Stage::Pushing => { let place = c.place.unwrap_or(own); let ahead = part(flight.heading - place.heading); let size = c.size.unwrap_or(SMALL); let main = place.see(here.0, here.1) + way(ahead) * size.main(); let w = c.chosen.get_or_insert_with(|| straight(&place)); let want = steer(&w.line, &mut c.s, main, ahead, &size); c.turned += (want - c.turned).clamp(-14.0 * dt, 14.0 * dt);
             // The main wheels begin a little ahead of the stand's middle and end as much ahead of the line's end.
-            let left = w.line.length() - c.s; let behind = way(place.heading + ahead + 180.0); let blocked = traffic.planes.iter().any(|o| o.on_ground && o.awake && { let (la, lo, _) = geo::from_map(o.pos); let (d, b) = geo::distance_bearing(here, (la, lo)); let p = way(b) * d; let f = p.dot(behind); f > 0.0 && f < 62.0 && p.perp_dot(behind).abs() < 32.0 });
+            let left = w.line.length() - c.s; let behind = way(place.heading + ahead + 180.0); let blocked = traffic.planes.iter().any(|o| o.on_ground && o.awake && { let (la, lo, _) = geo::from_map(o.pos); let (d, b) = geo::distance_bearing(here, (la, lo)); let p = way(b) * d; let f = p.dot(behind); f > 0.0 && f < 43.0 + size.tail && p.perp_dot(behind).abs() < 14.1 + size.half });
             if left < 0.35 { c.stage = Stage::Halt; c.ended = true; say(&mut says, "Push back complete. Set the parking brake, captain.", "please hold") }
             let v = if blocked { 0.0 } else { pace(left, c.turned) }; tow = Some(sim::Tow { speed: -v, steer: c.turned }) }
         Stage::Halt => { tow = Some(sim::Tow { speed: 0.0, steer: c.turned }); if c.ended && brake && flight.gs_kt < 0.3 { c.stage = Stage::Unhooking(0.0); say(&mut says, "Brake set, thank you. Taking the tug away.", "thank you") } }
@@ -238,7 +249,7 @@ fn settle(c: &mut Crew, place: Place, landed: bool, commands: &mut Commands, mes
     if c.guide.is_none() { let p = place.at(if c.a320 { DVec2::new(-6.2, 21.0) } else { DVec2::new(-3.4, 7.5) }); hire(c, p, place.heading + 180.0, commands, meshes, paints) }
     if c.a320 { if c.tug.is_none() { let e = body(&[("crew/tug", [0.0; 3], 0.0, None)], [0.0, 2.5, -4.6], 0.0, c, commands, meshes, paints); c.tug = Some((e.0, e.2)); c.coming = landed.then(|| { let l = Line::new(&[DVec2::new(0.0, NOSE_WHEEL + 3.9), DVec2::new(0.0, NOSE_WHEEL + 26.0), DVec2::new(62.0, NOSE_WHEEL + 32.0)], 12.0); let s = l.length(); (l, s) }) }
         // The lines round the airport are many; finding the ways off takes a moment.
-        let near = airports().iter().map(|a| (geo::distance_bearing((a.lat, a.lon), (place.lat, place.lon)).0, a)).min_by(|a, b| a.0.total_cmp(&b.0)); if let Some((d, a)) = near && d < 8_000.0 { c.looking = Some(AsyncComputeTaskPool::get().spawn(async move { pushes(&Net::new(a, |_| true), &place) })) } }
+        let near = airports().iter().map(|a| (geo::distance_bearing((a.lat, a.lon), (place.lat, place.lon)).0, a)).min_by(|a, b| a.0.total_cmp(&b.0)); let size = c.size.unwrap_or(SMALL); if let Some((d, a)) = near && d < 8_000.0 { c.looking = Some(AsyncComputeTaskPool::get().spawn(async move { pushes(&Net::new(a, |_| true), &place, &size) })) } }
 }
 /// Puts a vehicle together: its body, its pieces and its lamp.
 fn body(pieces: &'static [Piece], lamp: [f32; 3], turned: f32, c: &mut Crew, commands: &mut Commands, meshes: &mut Assets<Mesh>, paints: &mut Assets<StandardMaterial>) -> (Entity, Vec<Entity>, Entity) {
@@ -248,7 +259,7 @@ fn body(pieces: &'static [Piece], lamp: [f32; 3], turned: f32, c: &mut Crew, com
 }
 fn send(c: &mut Crew, kind: usize, commands: &mut Commands, meshes: &mut Assets<Mesh>, paints: &mut Assets<StandardMaterial>) {
     let Some(place) = c.place else { return }; if c.trucks.iter().any(|t| t.kind == kind && !matches!(t.doing, Doing::Backing | Doing::Going)) { return }
-    let k = &KINDS[kind]; let (root, parts, lamp) = body(k.pieces, k.lamp, TURNED[kind], c, commands, meshes, paints); let corners = path(kind, c.a320, c.half); let lane = corners[0].y; let x = corners[1].x; let line = Line::new(&corners, 6.5);
+    let k = &KINDS[kind]; let (root, parts, lamp) = body(k.pieces, k.lamp, TURNED[kind], c, commands, meshes, paints); let corners = path(kind, c.a320, &c.size.unwrap_or(SMALL)); let lane = corners[0].y; let x = corners[1].x; let line = Line::new(&corners, 6.5);
     // Out of the lane tail first to the right, and on along behind the stands to the left.
     let away = Line::new(&[DVec2::new(x + 12.0, lane), DVec2::new(-110.0, lane)], 6.5); c.trucks.push(Truck { kind, root, parts, lamp, line, away, s: 0.0, v: 0.0, doing: Doing::Coming, up: 0.0, place, held: false });
 }
@@ -353,21 +364,34 @@ mod tests {
     use super::*;
     #[test] fn every_gate_can_be_left_tail_first() {
         for icao in ["LFLL", "LFMN", "LSGG", "LEPA"] { let Some(a) = airports().iter().find(|a| a.icao == icao) else { panic!("{icao}") }; let net = Net::new(a, |_| true); let (mut n, mut ways, mut both) = (0, 0, 0);
-            for (s, _) in a.spots.iter().filter(|s| s.1 > 15.0) { n += 1; let place = Place { lat: s.lat, lon: s.lon, heading: s.heading }; let all = pushes(&net, &place); ways += (!all.is_empty()) as usize; both += (all.len() > 1) as usize; for w in all { let (off, turned, worst) = rehearse(&w, &place); assert!(off < 2.0 && turned < 6.0 && worst < 3.0) } }
+            for (s, _) in a.spots.iter().filter(|s| s.1 > 15.0) { n += 1; let place = Place { lat: s.lat, lon: s.lon, heading: s.heading }; let all = pushes(&net, &place, &SMALL); ways += (!all.is_empty()) as usize; both += (all.len() > 1) as usize; for w in all { let (off, turned, worst) = rehearse(&w, &place, &SMALL); assert!(off < 2.0 && turned < 6.0 && worst < 3.0) } }
             println!("{icao}: {n} gates, {ways} with a taxi line to be pushed onto, {both} of them either way"); assert!(n > 0 && ways * 2 > n, "{icao}: {ways} of {n}") }
     }
-    #[test] fn a_line_has_even_steps_and_keeps_its_ends() { let l = Line::new(&path(FOOD, true, 17.9), 6.5); assert!(l.points.windows(2).all(|w| w[0].distance(w[1]) < 0.62) && l.at(l.length()).distance(DVec2::new(6.62, 14.54)) < 0.01 && part(l.way(l.length()) + 90.0).abs() < 1.0, "{:?} {}", l.at(l.length()), l.way(l.length())) }
+    #[test] fn a_line_has_even_steps_and_keeps_its_ends() { let l = Line::new(&path(FOOD, true, &SMALL), 6.5); assert!(l.points.windows(2).all(|w| w[0].distance(w[1]) < 0.62) && l.at(l.length()).distance(DVec2::new(6.62, 14.54)) < 0.01 && part(l.way(l.length()) + 90.0).abs() < 1.0, "{:?} {}", l.at(l.length()), l.way(l.length())) }
     /// Nothing drives through the aircraft or through another vehicle at work.
     #[test] fn nobody_drives_through_the_aircraft() {
         // The fuselage, the engines and the tail as boxes: middle, half width, half length.
-        let solid = [(0.0, 0.0, 2.0, 18.7), (5.75, 4.5, 1.3, 2.7), (-5.75, 4.5, 1.3, 2.7)]; for k in 0..KINDS.len() { let l = Line::new(&path(k, true, 17.9), 6.5); let mut s = 0.0; while s < l.length() - 4.0 { let p = l.at(s); assert!(solid.iter().all(|b| (p.x - b.0).abs() > b.2 + 1.3 || (p.y - b.1).abs() > b.3 + 1.3), "{k} at {p}"); s += 0.5 } }
+        let solid = [(0.0, 0.0, 2.0, 18.7), (5.75, 4.5, 1.3, 2.7), (-5.75, 4.5, 1.3, 2.7)]; for k in 0..KINDS.len() { let l = Line::new(&path(k, true, &SMALL), 6.5); let mut s = 0.0; while s < l.length() - 4.0 { let p = l.at(s); assert!(solid.iter().all(|b| (p.x - b.0).abs() > b.2 + 1.3 || (p.y - b.1).abs() > b.3 + 1.3), "{k} at {p}"); s += 0.5 } }
+    }
+    /// The same around the big ones: middle, half width and half length of the hull and of the engines on one side.
+    #[test] fn nobody_drives_through_a_big_one() {
+        for (id, wide, engines) in [("b789", 2.9, vec![(9.9, -7.0)]), ("b78x", 2.9, vec![(9.9, -9.6)]), ("a359", 3.0, vec![(10.5, -8.3)]), ("a388", 3.6, vec![(14.9, -0.9), (25.7, -5.4)])] {
+            let b = Body::of(id); assert!(b.half > 25.0 && b.main() < -5.0, "{id} {b:?}"); let mid = (18.8 - b.tail) / 2.0; let mut solid = vec![(0.0, mid, wide, (18.8 + b.tail) / 2.0)]; for (x, y) in engines { for s in [-1.0, 1.0] { solid.push((x * s, y, 1.8, 3.4)) } }
+            for k in 0..KINDS.len() { let l = Line::new(&path(k, true, &b), 6.5); let mut s = 0.0; while s < l.length() - 4.0 { let p = l.at(s); assert!(solid.iter().all(|b| (p.x - b.0).abs() > b.2 + 1.3 || (p.y - b.1).abs() > b.3 + 1.3), "{id}: {k} at {p}"); s += 0.5 } }
+        }
+    }
+    /// Wide ones need room to turn, but at the large airports most gates have it.
+    #[test] fn big_ones_are_pushed_back_too() {
+        for (icao, id) in [("EHAM", "b789"), ("LFPG", "a359"), ("EGLL", "a388")] { let a = airports().iter().find(|a| a.icao == icao).unwrap(); let net = Net::new(a, |_| true); let b = Body::of(id); let (mut n, mut ways) = (0, 0);
+            for (s, _) in a.spots.iter().filter(|s| s.1 > 15.0).step_by(4) { n += 1; let place = Place { lat: s.lat, lon: s.lon, heading: s.heading }; let all = pushes(&net, &place, &b); ways += (!all.is_empty()) as usize; for w in all { let (off, turned, worst) = rehearse(&w, &place, &b); assert!(off < 2.5 && turned < 7.0 && worst < 4.0, "{id}: {off} {turned} {worst}") } }
+            println!("{id} at {icao}: {ways} of {n} gates"); assert!(ways * 3 > n, "{ways} of {n}") }
     }
     #[test] fn the_wands_show_the_way_in() {
         assert_eq!(signal(DVec2::new(0.0, -40.0), 0.0, 13.8), Sign::Ahead); assert_eq!(signal(DVec2::new(8.0, -40.0), 0.0, 13.8), Sign::Left); assert_eq!(signal(DVec2::new(-8.0, -40.0), 0.0, 13.8), Sign::Right); assert_eq!(signal(DVec2::new(0.0, -5.0), 0.0, 13.8), Sign::Slow); assert_eq!(signal(DVec2::new(0.0, -0.4), 0.0, 13.8), Sign::Stop); assert_eq!(signal(DVec2::new(30.0, -30.0), -90.0, 13.8), Sign::Right);
     }
     /// Everybody asked for at once is there at the same time for a while, nobody inside another, and all are gone in the end.
     #[test] fn the_trucks_come_one_after_another() {
-        let place = Place { lat: 45.7, lon: 5.1, heading: 0.0 }; let mut all: Vec<Truck> = [FUEL, FOOD, BELT, BAGS, STAIRS].into_iter().map(|kind| { let c = path(kind, true, 17.9); let (y, x) = (c[0].y, c[1].x); Truck { kind, root: Entity::PLACEHOLDER, parts: vec![], lamp: Entity::PLACEHOLDER, line: Line::new(&c, 6.5), away: Line::new(&[DVec2::new(x + 12.0, y), DVec2::new(-110.0, y)], 6.5), s: 0.0, v: 0.0, doing: Doing::Coming, up: 0.0, place, held: false } }).collect();
+        let place = Place { lat: 45.7, lon: 5.1, heading: 0.0 }; let mut all: Vec<Truck> = [FUEL, FOOD, BELT, BAGS, STAIRS].into_iter().map(|kind| { let c = path(kind, true, &SMALL); let (y, x) = (c[0].y, c[1].x); Truck { kind, root: Entity::PLACEHOLDER, parts: vec![], lamp: Entity::PLACEHOLDER, line: Line::new(&c, 6.5), away: Line::new(&[DVec2::new(x + 12.0, y), DVec2::new(-110.0, y)], 6.5), s: 0.0, v: 0.0, doing: Doing::Coming, up: 0.0, place, held: false } }).collect();
         let (mut first, mut most, mut t, mut came) = (None, 0, 0.0, vec![0.0; 5]); while t < 400.0 { roll(&mut all, 0.05, &|_, _, _, _, _| false); t += 0.05; for k in &all { if matches!(k.doing, Doing::There(_)) && came[k.kind] == 0.0 { came[k.kind] = t } } let there = all.iter().filter(|k| matches!(k.doing, Doing::There(_))).count(); most = most.max(there); if there == 5 && first.is_none() { first = Some(t) }
             for i in 0..5 { for j in 0..i { if all[i].held || all[j].held || all[i].doing == Doing::Going || all[j].doing == Doing::Going || all[i].doing == Doing::Backing || all[j].doing == Doing::Backing { continue } let d = all[i].stands().0.distance(all[j].stands().0); assert!(d > 4.5, "{} and {} are {d:.1} m apart at {t:.0} s, {:?} {:?}", all[i].kind, all[j].kind, all[i].stands().0, all[j].stands().0) } } }
         println!("arrived after {came:.0?} s, all there from {first:.0?}"); assert_eq!(most, 5);

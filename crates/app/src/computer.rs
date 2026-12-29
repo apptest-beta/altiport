@@ -4,8 +4,8 @@ use common::{Computer, Paused, Tap, radio::{Cleared, FlightPlan}};
 use fgsys::Aircraft;
 
 pub fn link(mut aircraft: Option<NonSendMut<Aircraft>>, mut c: ResMut<Computer>, mut taps: MessageReader<Tap>, mut plan: ResMut<FlightPlan>, (time, paused, cleared): (Res<Time>, Res<Paused>, Res<Cleared>), mut done: Local<(u32, f32)>, window: Res<atc::Window>, mut dialled: Local<f64>) {
-    let Some(a) = aircraft.as_mut() else { taps.clear(); return }; let have = a.computer(); if c.have != have { c.have = have } if !have { taps.clear(); return }
-    for Tap(k) in taps.read() { a.computer_key(k) } if paused.0 { return }
+    let Some(a) = aircraft.as_mut() else { taps.clear(); return }; let have = a.computer(); if c.have != have { c.have = have } if !have && !a.wired() { taps.clear(); return }
+    for Tap(k) in taps.read() { if have { a.computer_key(k) } } if paused.0 { return }
     // A new clearance: its height goes into the autopilot's window. What the pilot dials afterwards stays.
     if *dialled != window.0 { *dialled = window.0; if window.0 > 0.0 { a.dial_height(window.0) } }
     if plan.filed == 0 { done.0 = 0 }
@@ -16,6 +16,6 @@ pub fn link(mut aircraft: Option<NonSendMut<Aircraft>>, mut c: ResMut<Computer>,
 /// "Scandinavian 830" as it is written in a flight plan: SAS830.
 fn number(call: &str) -> String {
     let figures: String = call.chars().filter(char::is_ascii_digit).collect(); let airline = call.split(' ').next().unwrap_or("");
-    let code = match airline { "Scandinavian" => "SAS", "Speedbird" => "BAW", "Swiss" => "SWR", "Austrian" => "AUA", "American" => "AAL", _ => "" }; if !code.is_empty() { return format!("{code}{figures}") } call.chars().filter(char::is_ascii_alphanumeric).take(8).collect::<String>().to_uppercase()
+    let code = match airline { "Scandinavian" => "SAS", "Speedbird" => "BAW", "Swiss" => "SWR", "Austrian" => "AUA", "American" => "AAL", "Lufthansa" => "DLH", "Turkish" => "THY", "Tomjet" => "TOM", "Singapore" => "SIA", "All" => "ANA", "Airfrans" => "AFR", "Finnair" => "FIN", "Qatari" => "QTR", "Cathay" => "CPA", "Ethiopian" => "ETH", "Vietnam" => "HVN", "Emirates" => "UAE", "Qantas" => "QFA", "KLM" => "KLM", _ => "" }; if !code.is_empty() { return format!("{code}{figures}") } call.chars().filter(char::is_ascii_alphanumeric).take(8).collect::<String>().to_uppercase()
 }
 #[cfg(test)] mod tests { #[test] fn a_flight_number_is_written_short() { assert_eq!(super::number("Scandinavian 830"), "SAS830"); assert_eq!(super::number("O-TL"), "OTL") } }

@@ -59,7 +59,7 @@ impl Mind {
         let stand = self.stand.and_then(|s| p.stand_number(s)).map_or(String::new(), |n| format!("stand {n}, "));
         let (call, w) = if self.airliner {
             let via = self.plan.via.first().map_or(" direct".into(), |v| format!(" via {}, then as filed", v.0));
-            (format!("{stand}A320, information {}, request clearance to {}", info.text, city(a)), fill(&format!("[cleared to {}{via}, ]runway {{r}}, climb and maintain {{h}}[, squawk {code}]", city(a)), &[("r", &r), ("h", &high)]))
+            (format!("{stand}{}, information {}, request clearance to {}", self.kind, info.text, city(a)), fill(&format!("[cleared to {}{via}, ]runway {{r}}, climb and maintain {{h}}[, squawk {code}]", city(a)), &[("r", &r), ("h", &high)]))
         } else {
             let q = words::quarter(geo::distance_bearing((p.a.lat, p.a.lon), (a.lat, a.lon)).1).text;
             (format!("{stand}information {}, request VFR departure to {}", info.text, city(a)), fill(&format!("[leave the control zone to the {q}, VFR, ]runway {{r}}, maintain {{h}}[ or below, squawk {code}]"), &[("r", &r), ("h", &high)]))

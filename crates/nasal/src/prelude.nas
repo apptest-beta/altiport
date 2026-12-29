@@ -64,7 +64,8 @@ globals.screen = { log: { write: func(t, r = 1, g = 1, b = 1) { gui.popupTip(t) 
 foreach (var c; ["red", "green", "blue", "yellow", "white", "grey", "black", "cyan", "magenta"]) globals.screen[c] = func(t) { gui.popupTip(t) };
 gui.Dialog = { new: func { return { parents: [gui.Dialog] } }, open: func { }, close: func { }, toggle: func { }, del: func { }, is_open: func { 0 } };
 gui.OverlaySelector = { new: func { return { parents: [gui.OverlaySelector] } }, open: func { }, close: func { }, toggle: func { } };
-gui.showDialog = gui.dialog_apply = gui.dialog_update = func { };
+globals._setlistener = globals.setlistener;
+gui.menuBind = gui.showDialog = gui.dialog_apply = gui.dialog_update = func { };
 globals.bits = {
     "switch": func(n, bit, v) { var m = math.pow(2, bit); var has = math.mod(int(n / m), 2); return v ? (has ? n : n + m) : (has ? n - m : n) },
     test: func(n, bit) { return math.mod(int(n / math.pow(2, bit)), 2) }, set: func(n, bit) { return globals.bits["switch"](n, bit, 1) }, clear: func(n, bit) { return globals.bits["switch"](n, bit, 0) },

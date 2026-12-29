@@ -44,7 +44,7 @@ fn placement(setup: &Setup, land: &world::World) -> Result<Placement, String> {
     let ground = |lat, lon, heading| Placement { lat, lon, alt_m: land.ground(lat, lon).height, heading, airspeed_kt: 0.0, on_ground: true, engines_running: !setup.cold, fuel: setup.fuel };
     match &setup.start {
         Start::Runway { airport: a, runway } => { let (lat, lon, heading) = world::runway_start(airport(a)?, runway).ok_or(format!("{a} has no runway {runway}."))?; Ok(ground(lat, lon, heading)) }
-        Start::Stand { airport: a, stand } => { let a = airport(a)?; let all = a.places(); let s = all.get(*stand).or(all.first()).ok_or(format!("{} has no parking.", a.name))?; Ok(ground(s.lat, s.lon, s.heading)) }
+        Start::Stand { airport: a, stand } => { let a = airport(a)?; let all = a.places(); let s = all.get(*stand).or(all.first()).ok_or(format!("{} has no parking.", a.name))?; let (lat, lon) = geo::offset(s.lat, s.lon, s.heading + 180.0, common::liner::mark(model.id)); Ok(ground(lat, lon, s.heading)) }
         Start::Final { airport: a, runway, nm } => {
             let a = airport(a)?;
             let (r, end) = a.runways.iter().find_map(|r| if r.names.0 == *runway { Some((r, 0)) } else if r.names.1 == *runway { Some((r, 1)) } else { None }).ok_or(format!("{} has no runway {runway}.", a.name))?;

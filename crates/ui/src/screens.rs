@@ -90,7 +90,7 @@ fn choice_row(p: &mut ChildSpawnerCommands, s: &Sources, desk: &Desk, fold: Fold
             p.spawn((f.sign(title, 28.0, INK), TextLayout::no_wrap())); p.spawn(f.text(if open { "Close" } else { "Change" }, 14.0, if open { MAGENTA_DARK } else { FAINT }));
         });
         for l in lines { p.spawn((*l, f.text("", 15.0, FAINT))); }
-        if let Some(id) = plane { p.spawn(Node { margin: UiRect::top(px(8)), height: px(66), align_items: AlignItems::FlexEnd, ..default() }).with_children(|p| drawing(p, s, id, match id { "a320" => 5.0, "dhc6" => 11.0, _ => 21.0 })); }
+        if let Some(id) = plane { p.spawn(Node { margin: UiRect::top(px(8)), height: px(66), align_items: AlignItems::FlexEnd, ..default() }).with_children(|p| drawing(p, s, id, match id { "a320" => 5.0, "b789" => 3.6, "b78x" => 3.4, "a359" => 3.5, "a388" => 2.8, "dhc6" => 11.0, _ => 21.0 })); }
         if open { p.spawn((Node { position_type: PositionType::Absolute, right: px(0), top: px(0), bottom: px(0), width: px(5), ..default() }, BackgroundColor(MAGENTA))); }
     });
 }
@@ -240,7 +240,7 @@ fn aircraft(p: &mut ChildSpawnerCommands, s: &Sources, desk: &Desk) {
     for (i, m) in sim::AIRCRAFT.iter().enumerate() {
         let on = m.id == s.setup.aircraft;
         p.spawn((Press { act: Act::Aircraft(i), look: Look::Row }, Node { padding: UiRect::axes(px(MARGIN), px(if on { 12 } else { 8 })), column_gap: px(24), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() })).with_children(|p| {
-            p.spawn(Node { width: px(256), flex_shrink: 0.0, ..default() }).with_children(|p| drawing(p, s, m.id, if m.seats > 100 { 6.6 } else { SCALE }));
+            p.spawn(Node { width: px(256), flex_shrink: 0.0, ..default() }).with_children(|p| drawing(p, s, m.id, if m.seats > 100 { 248.0 / common::liner::flown(m.id).map_or(37.6, |(f, _)| (f.nose + f.tail) as f32) } else { SCALE }));
             p.spawn(Node { flex_shrink: 1.0, ..column(3.0) }).with_children(|p| {
                 p.spawn(f.sign(m.name, 26.0, if on { MAGENTA } else { INK }));
                 // Only the chosen one tells its story, so that all of them fit on the page.

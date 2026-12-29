@@ -1,4 +1,4 @@
-use crate::{rules::Rules, switches::{self, Act}};
+use crate::{rules::Rules, switches::{self, Act}, wire::{self, Wire}};
 use avionics::Avionics;
 use fdm::{EngineInput, Fdm, Ground, Kind, Node, Props, plist::{self, Paths}};
 use geo::compass;
@@ -65,7 +65,7 @@ nodes!(Fg {
 });
 struct EngineNodes { throttle: Node, mixture: Node, prop: Node, feather: Node, starter: Node, magnetos: Node, cutoff: Node, reverse: Node, condition: Node, generator: Node, jsb_throttle: Node, jsb_mixture: Node, jsb_prop: Node, jsb_feather: Node, out: [Node; 22] }
 /// Fuel can be set by the aircraft's scripts in gallons, pounds or as a share, so the last known values tell which one changed.
-struct TankNodes { gallons: Node, pounds: Node, share: Node, selected: Node, density: Node, capacity: f64, last: [f64; 3] }
+struct TankNodes { gallons: Node, pounds: Node, kilos: Node, share: Node, selected: Node, density: Node, capacity: f64, last: [f64; 3] }
 struct WheelNodes { wow: Node, speed: Node, norm: Node, position: Node, feet: Node, metres: Node, steer: Node, most: f64, z: Node }
 
 /// Side and brake grip, rolling drag and roughness of a surface, against dry asphalt. After FAA AC 25-32 and the soft-field factors of light aircraft handbooks:
@@ -110,14 +110,30 @@ pub struct Aircraft {
     jet: [Node; 6],
     /// Buttons to let go of, with the seconds left.
     held: Vec<(Node, f64)>, /// The tug, and the steady pull it has found to need, in g.
+    /// The big jets' engines still to be started, and how long the first ones have been at it.
+    cranks: Vec<usize>, cranked: f64,
     tow: Option<sim::Tow>, pull: f64, /// Where the pedals have the nose or tail wheel now, -1 to 1.
     nose: f64, /// What is broken, a clock for engines that run roughly, and where the gear lever stood when it jammed.
-    faults: Vec<sim::Fault>, rough: f64, /// Which engine is the one that suffers.
+    wire: Option<Wired>, faults: Vec<sim::Fault>, rough: f64, /// Which engine is the one that suffers.
     hurt: usize, /// Seconds until the generators of a repaired airliner are switched on again: their guards only forget a fault while they are off.
     rest_gen: f64,
     flight: Flight, start: Option<Placement>, elapsed: f64, left: f64, sink: f64, awake: bool, broken: bool, fresh: bool,
 }
 
+/// The flight computer of a big jet with the instruments it reads and the windows of the panel it shows itself in.
+struct Wired { wire: Wire, out: wire::Out, read: [Node; 9], loc: [Node; 6], windows: [Node; 4], lamps: [Node; 2], words: bool, shown: ([f64; 3], [bool; 2]), tail: Vec<(Node, f64)>, wings: Vec<Node>, nose: Option<Node>, /// The angle each engine blows at, and how far its reverser is out.
+    doors: Vec<(Node, Node)> }
+impl Wired {
+    fn new(p: &Props, set: &str) -> Option<Self> {
+        let (windows, lamps, words) = switches::panel(set)?; let j = |s: &str| p.node(&format!("/fdm/jsbsim/{s}")); let nav = |s: &str| p.node(&format!("/instrumentation/nav[0]/{s}"));
+        // The Superjumbo's surfaces are moved one by one.
+        let many = |v: &[&str]| if set.starts_with("A380") { v.iter().map(|s| j(&format!("fcs/{s}"))).collect() } else { vec![] };
+        Some(Self { doors: (0..5).map(|i| (p.node(&format!("/fdm/jsbsim/propulsion/engine[{i}]/reverser-angle-rad")), p.node(&format!("/engines/engine[{i}]/reverser-pos-norm")))).collect(), nose: set.starts_with("787-").then(|| p.node("/controls/gear/steering-cmd-norm")), wire: Wire::new(wire::kind(set)?), out: wire::Out::default(), read: ["aero/qbar-psf", "metrics/Sw-sqft", "metrics/cbarw-ft", "metrics/bw-ft", "inertia/iyy-slugs_ft2", "inertia/ixx-slugs_ft2", "accelerations/qdot-rad_sec2", "accelerations/pdot-rad_sec2", "fcs/flap-pos-norm"].map(j),
+            loc: ["in-range", "nav-loc", "crosstrack-error-m", "radials/target-radial-deg", "nav-distance", "gs-rate-of-climb-fpm"].map(nav), windows: windows.map(|s| p.node(s)), lamps: lamps.map(|s| p.node(s)), words, shown: Default::default(),
+            tail: many(&["elev-lob-output", "elev-lib-output", "elev-rob-output", "elev-rib-output"]).into_iter().map(|n| (n, 1.0)).collect(), wings: many(&["alrn-lob-fbw-output", "alrn-lmd-fbw-output", "alrn-lib-fbw-output", "alrn-rob-fbw-output", "alrn-rmd-fbw-output", "alrn-rib-fbw-output", "alrn-ob-diff-norm", "alrn-md-diff-norm", "alrn-ib-diff-norm"]) })
+    }
+    fn lamp(&self, i: usize) -> bool { if self.words { self.lamps[i].str() == "eng" } else { self.lamps[i].bool() } }
+}
 impl Aircraft {
     /// Reads `<dir>/<set>-set.xml` and everything it names, and starts the scripts. `shared` is FlightGear's shared data.
     pub fn load(dir: &Path, set: &str, shared: &Path, ground: Box<dyn Ground>) -> Result<Self, String> {
@@ -129,7 +145,7 @@ impl Aircraft {
         for (path, value) in [("/sim/version/flightgear", "2024.1.1"), ("/sim/multiplay/callsign", "F-ALPS"), ("/sim/startup/season", "summer"), ("/sim/presets/airport-id", ""), ("/sim/fg-home", ""), ("/sim/aircraft", set), ("/sim/aircraft-dir", &*dir.to_string_lossy().replace(char::from(92), "/")), ("/sim/flight-model", "jsb"), ("/sim/fg-root", &*shared.to_string_lossy().replace(char::from(92), "/"))] { props.node(path).set_str(value) }
         let file = dir.join(format!("{set}-set.xml"));
         if !file.is_file() { return Err(format!("{} is missing", file.display())) }
-        if switches::airliner(set) { for (path, value) in switches::AIRLINER { props.set(path, *value) } }
+        if switches::glass(set) { for (path, value) in switches::AIRLINER { props.set(path, *value) } }
         plist::load(&props, &props.node("/"), &file, &paths, &mut problems);
 
         let model = Some(props.node("/sim/aero").str()).filter(|s| !s.is_empty()).unwrap_or(set.to_string());
@@ -166,7 +182,7 @@ impl Aircraft {
         let tanks = (0..fdm.tanks()).map(|i| {
             let n = props.node(&format!("/consumables/fuel/tank[{i}]")); let t = fdm.tank(i);
             n.child("capacity-gal_us").set(t.capacity_gal);
-            TankNodes { gallons: n.child("level-gal_us"), pounds: n.child("level-lbs"), share: n.child("level-norm"), selected: n.child("selected"), density: n.child("density-ppg"), capacity: t.capacity_gal.max(1e-6), last: [f64::NAN; 3] }
+            TankNodes { gallons: n.child("level-gal_us"), pounds: n.child("level-lbs"), kilos: n.child("level-kg"), share: n.child("level-norm"), selected: n.child("selected"), density: n.child("density-ppg"), capacity: t.capacity_gal.max(1e-6), last: [f64::NAN; 3] }
         }).collect();
         let wheels = (0..fdm.wheels()).map(|i| {
             let n = props.node(&format!("/gear/gear[{i}]"));
@@ -182,15 +198,19 @@ impl Aircraft {
         let mut fg = Fg::new(&props);
         fg.parking = props.node(switches::parking_lever(set));
         let mut me = Self { level,
-            jsb: Jsb::new(&props), tow: None, pull: 0.0, nose: 0.0, faults: vec![], rough: 0.0, hurt: 0, rest_gen: 0.0, arming: 0.0, fg, set: set.into(), flap_lever: props.node(switches::flap_lever(set)), pulled: 0.0, pushed: -1.0, caught: -1.0, goal: None, follow: 0.0, grip: 0.0, calm: 0.0, rotate_kt: 0.0,
-            gps: switches::airliner(set).then(|| ["gps/indicated-latitude-deg", "gps/indicated-longitude-deg", "gps/indicated-altitude-ft", "gps/indicated-ground-speed-kt", "gps/indicated-track-magnetic-deg", "airspeed-indicator/true-speed-kt"].map(|k| props.node(&format!("/instrumentation/{k}")))), fdm, rules, avionics, problems, engines, tanks, wheels, flap_stops, liveries: vec![], hands: Pilot::default(), air: Air::default(), clock: Clock::default(), held: vec![],
-            wing: props.node("/controls/flight/wing_destroyed"), jet: ["/it-autoflight/output/athr", "/it-autoflight/output/ap1", "/it-autoflight/output/ap2", "/systems/fbw/protections/alpha", "/fdm/jsbsim/aero/alpha-deg-damped", "/systems/fbw/alpha-prot-deg"].map(|p| props.node(p)), flight: Flight::default(), start: None, help: Help::default(), elapsed: 0.0, left: 0.0, sink: 0.0, awake: false, broken: false, fresh: false, props, vm, paths,
+            jsb: Jsb::new(&props), cranks: vec![], cranked: 0.0, tow: None, pull: 0.0, nose: 0.0, faults: vec![], rough: 0.0, hurt: 0, rest_gen: 0.0, arming: 0.0, fg, set: set.into(), flap_lever: props.node(switches::flap_lever(set)), pulled: 0.0, pushed: -1.0, caught: -1.0, goal: None, follow: 0.0, grip: 0.0, calm: 0.0, rotate_kt: 0.0,
+            gps: switches::glass(set).then(|| ["gps/indicated-latitude-deg", "gps/indicated-longitude-deg", "gps/indicated-altitude-ft", "gps/indicated-ground-speed-kt", "gps/indicated-track-magnetic-deg", "airspeed-indicator/true-speed-kt"].map(|k| props.node(&format!("/instrumentation/{k}")))), fdm, rules, avionics, problems, engines, tanks, wheels, flap_stops, liveries: vec![], hands: Pilot::default(), air: Air::default(), clock: Clock::default(), held: vec![],
+            wire: Wired::new(&props, set), wing: props.node("/controls/flight/wing_destroyed"), jet: ["/it-autoflight/output/athr", "/it-autoflight/output/ap1", "/it-autoflight/output/ap2", "/systems/fbw/protections/alpha", "/fdm/jsbsim/aero/alpha-deg-damped", "/systems/fbw/alpha-prot-deg"].map(|p| props.node(p)), flight: Flight::default(), start: None, help: Help::default(), elapsed: 0.0, left: 0.0, sink: 0.0, awake: false, broken: false, fresh: false, props, vm, paths,
         };
         me.find_liveries();
-        if switches::airliner(set) { me.vm.airliner(shared); me.charts() }
+        if switches::glass(set) { me.vm.airliner(shared); me.charts() }
         // Scripts read weather and time while they load.
         me.weather(); me.fg.zero();
         for path in ["/instrumentation/gps/wp/wp[1]/bearing-mag-deg", "/instrumentation/gps/indicated-track-magnetic-deg", "/instrumentation/comm[0]/volume", "/instrumentation/comm[1]/volume"] { let n = me.props.node(path); if !n.has_value() { n.set(0.0) } }
+        if switches::jet(set) {
+            let give = |path: &str, v: f64| { let n = me.props.node(path); if !n.has_value() { n.set(v) } }; for (path, v) in switches::EARLY { give(path, v) } if set.starts_with("A380") { for name in switches::SUPPLIED { give(&format!("/systems/electrical/outputs/{name}"), 24.0) } }
+            for i in 0..5 { for part in ["elevation-ft", "thickness-ft"] { give(&format!("/environment/metar/clouds/layer[{i}]/{part}"), if part == "elevation-ft" { -9_999.0 } else { 0.0 }) } }
+        }
         for module in me.props.node("/nasal").children() {
             for f in module.children_named("file") {
                 let name = f.str();
@@ -205,12 +225,13 @@ impl Aircraft {
 
     /// Gives the flight computer the stations and airfields around.
     fn charts(&mut self) {
+        if let Some((windows, _, _)) = switches::panel(&self.set) { for (module, src) in [("_jetmap", format!("globals._bug = '{}';", windows[0])), ("_jetmap", include_str!("jetmap.nas").to_string())] { if let Err(e) = self.vm.eval(module, &src) { self.note(format!("map: {e}")) } } }
         use avionics::navdata::{Kind, navaids}; let vm = &self.vm;
         for n in navaids() { let kind = match n.kind { Kind::Airport => "airport", Kind::Vor => "VOR", Kind::Ndb => "NDB", Kind::Dme => "DME", _ => continue }; let _ = vm.call_global("_place", &[kind.into(), n.ident.into(), n.name.into(), n.lat.into(), n.lon.into(), (n.elevation_ft * FT).into(), (n.frequency * 100.0).into(), n.range_nm.into()]).inspect_err(|e| vm.error(e.clone())); }
     }
     /// The runways an airliner's flight computer knows: airport, name, latitude, longitude, true heading, length and width in metres.
     pub fn runways<'a>(&mut self, all: impl Iterator<Item = (&'a str, &'a str, f64, f64, f64, f64, f64)>) {
-        if !switches::airliner(&self.set) { return } let vm = &self.vm; for (field, name, lat, lon, heading, long, wide) in all { let _ = vm.call_global("_runway", &[field.into(), name.into(), lat.into(), lon.into(), heading.into(), long.into(), wide.into()]).inspect_err(|e| vm.error(e.clone())); }
+        if !switches::glass(&self.set) { return } let vm = &self.vm; for (field, name, lat, lon, heading, long, wide) in all { let _ = vm.call_global("_runway", &[field.into(), name.into(), lat.into(), lon.into(), heading.into(), long.into(), wide.into()]).inspect_err(|e| vm.error(e.clone())); }
     }
     /// Whether there is a flight computer on board, with a screen and a keyboard.
     pub fn computer(&self) -> bool { switches::airliner(&self.set) }
@@ -223,24 +244,33 @@ impl Aircraft {
     /// The plan in the flight computer: from, to, height in feet and the points between. Nothing if none was entered.
     #[allow(clippy::type_complexity)]
     pub fn plan(&self) -> Option<(String, String, f64, Vec<(String, f64, f64)>)> {
+        if let Some(w) = &self.wire { return w.wire.filed.clone().map(|(from, to, high)| { let mut via = w.wire.route.clone(); via.retain(|p| p.0 != to); (from, to, high, via) }) }
         if !self.computer() { return None } let s = self.vm.call_global("_filed", &[]).ok()?.text(); let mut p = s.split('|'); let (from, to) = (p.next().filter(|s| s.len() == 4)?.to_string(), p.next()?.to_string());
         let high = p.next()?.parse().unwrap_or(0.0); Some((from, to, high, p.next()?.split(';').filter_map(|w| { let mut w = w.split(','); Some((w.next().filter(|n| !n.is_empty())?.to_string(), w.next()?.parse().ok()?, w.next()?.parse().ok()?)) }).collect()))
     }
     /// The co-pilot turns the knob for the height in the window above the screens, as is done after every clearance.
     pub fn dial_height(&mut self, ft: f64) {
+        if let Some(mut w) = self.wire.take() { let n = self.now(&w, 1.0 / 60.0); w.wire.height = (ft / 100.0).round().clamp(1.0, 430.0) * 100.0; if w.wire.ap && !matches!(w.wire.up, wire::Up::Slope | wire::Up::Flare | wire::Up::Rollout) { w.wire.go(&n) } self.wire = Some(w); return }
         if !self.computer() { return } self.props.set("/it-autoflight/input/alt", (ft / 100.0).round().clamp(1.0, 490.0) * 100.0);
         // A climb that has begun keeps its old goal until the knob is pulled. Not on the ground, in the first moments after it, nor on a landing beam.
         let pull = "if (Position.gearAglFt.getValue() > 1400 and Output.vert.getValue() != 2 and Output.vert.getValue() != 6 and Output.vert.getValue() != 7 and (Output.ap1.getBoolValue() or Output.ap2.getBoolValue())) ITAF.setVertMode(4);"; if let Err(e) = self.vm.eval("fmgc", pull) { self.note(format!("height window: {e}")) }
     }
+    /// A big jet with a plain autopilot, which follows a route without a keyboard for it.
+    pub fn wired(&self) -> bool { self.wire.is_some() }
     /// Enters a whole plan, as a crew would before the doors close.
     pub fn enter(&mut self, from: &str, runway: &str, to: &str, high_ft: f64, number: &str, via: &[(String, f64, f64)]) {
+        if self.wire.is_some() {
+            let list: Vec<nasal::Val> = via.iter().flat_map(|v| [v.0.as_str().into(), v.1.into(), v.2.into()]).collect(); let end = self.vm.call_global("_plan_jet", &[from.into(), runway.into(), to.into(), high_ft.into(), nasal::Val::vec(list)]).inspect_err(|e| self.vm.error(e.clone())).map_or(String::new(), |v| v.text());
+            // The destination itself is the last point to fly to.
+            let last = end.split_once(',').and_then(|(a, b)| Some((to.to_string(), a.parse().ok()?, b.parse().ok()?))); if let Some(w) = &mut self.wire { w.wire.route = via.iter().cloned().chain(last).collect(); w.wire.leg = 0; w.wire.filed = Some((from.into(), to.into(), high_ft)) } return
+        }
         if !self.computer() { return } let via: Vec<nasal::Val> = via.iter().flat_map(|v| [v.0.as_str().into(), v.1.into(), v.2.into()]).collect(); let _ = self.vm.call_global("_file", &[from.into(), runway.into(), to.into(), (high_ft / 100.0).round().into(), number.into(), nasal::Val::vec(via)]).inspect_err(|e| self.vm.error(e.clone()));
     }
     /// Puts the aircraft somewhere, repaired, with the engine running or everything cold.
     pub fn place(&mut self, at: &Placement) -> Result<(), String> {
         self.start = Some(*at); self.vm.budget.set(0.0);
         self.broken = false; self.goal = None; self.left = 0.0; self.sink = 0.0; self.flight.crashed = None;
-        self.held.clear(); self.arming = 0.0; self.rest_gen = 0.0; self.mend(); self.nose = 0.0;
+        self.held.clear(); self.arming = 0.0; self.rest_gen = 0.0; self.mend(); self.nose = 0.0; if let Some(w) = &mut self.wire { w.wire.fresh(); w.out = wire::Out::default() }
         for n in ["/controls/flight/aileron", "/controls/flight/elevator", "/controls/flight/rudder", "/controls/gear/brake-left", "/controls/gear/brake-right"] { self.props.set(n, 0.0) }
         self.fg.parking.set_bool(true);
         self.props.node("/sim/crashed").set_bool(false);
@@ -261,9 +291,9 @@ impl Aircraft {
         self.repair();
         self.idle(0.5);
         self.fill(at.fuel);
-        if at.engines_running { self.start_up(first) } else { self.stop() }
+        self.cranks.clear(); if at.engines_running { self.start_up(first) } else { self.stop() }
         self.fg.parking.set_bool(at.on_ground);
-        if jet { self.brief(at.on_ground && at.engines_running) }
+        if jet { self.brief(at.on_ground && at.engines_running) } else if let Some(w) = &self.wire { self.rotate_kt = (w.wire.landing(self.jsb.weight.get()) * 1.1).round() }
         if !at.on_ground {
             // The start script may still have its hand on the starter.
             for n in self.nodes(&Act::Starter) { assign(&n, 0.0) }
@@ -276,7 +306,7 @@ impl Aircraft {
         self.fresh = true;
         self.vm.popups.borrow_mut().clear();
         // From here on its many scripts take turns, so that no single picture waits for all of them.
-        if switches::airliner(&self.set) { self.vm.budget.set(0.003) }
+        if switches::glass(&self.set) { self.vm.budget.set(0.003) }
         Ok(())
     }
     /// The handle of an airliner's wheels rests down at 3 and up at 0. Crews arm the spoilers with the wheels, so that they come up by themselves at touchdown.
@@ -332,10 +362,20 @@ impl Aircraft {
         self.hand_over();
         Ok(())
     }
+    /// Starts the engines of a big jet the way its computers do: air turns them, fuel comes at a fifth of their speed, and the starter lets go once they run by themselves. Two at a time.
+    fn crank(&mut self) {
+        self.cranks = (0..self.engines.len()).rev().filter(|&i| !self.fdm.engine(i).running).collect(); self.cranked = 0.0;
+        for &i in &self.cranks { let e = &self.engines[i]; e.cutoff.set_bool(true); e.throttle.set(0.0) }
+    }
+    fn cranking(&mut self, dt: f64) {
+        if self.cranks.is_empty() { return } self.cranked += dt; let pair: Vec<usize> = self.cranks.iter().copied().take(if self.engines.len() > 2 { 2 } else { 1 }).collect();
+        for i in pair { let now = self.fdm.engine(i); let e = &self.engines[i]; if self.cranked > 90.0 || now.running && now.n2 > 52.0 { e.starter.set_bool(false); self.cranks.retain(|k| *k != i); if self.cranks.len() % 2 == 0 || self.engines.len() < 3 { self.cranked = 0.0 } continue } e.starter.set_bool(true); if now.n2 > 20.0 { e.cutoff.set_bool(false) } }
+    }
     /// The checklist, then the engine: with the starter on the ground, already turning in the air.
     fn start_up(&mut self, at: &Placement) {
         if let Some((module, src)) = switches::start_script(&self.set) { if let Err(e) = self.vm.eval(module, src) { self.note(format!("start: {e}")) } } else { self.checklist() }
         self.fg.parking.set_bool(true);
+        if switches::jet(&self.set) { self.light() }
         if !at.on_ground { self.idle(switches::wake(&self.set)); return }
         // An airliner's own procedure first runs the small engine in the tail, which then starts the big ones.
         let busy = self.props.find("/systems/acconfig/autoconfig-running").filter(|_| switches::airliner(&self.set));
@@ -346,6 +386,10 @@ impl Aircraft {
         }
         // Let the engine find its idle and the gyros theirs.
         for _ in 0..90 { self.advance(1.0 / 30.0) }
+    }
+    /// A big jet's engines, turning at once.
+    fn light(&mut self) {
+        for e in &self.engines { e.cutoff.set_bool(false); e.starter.set_bool(false); e.throttle.set(0.0) } self.push(); self.props.set("/fdm/jsbsim/propulsion/set-running", -1.0);
     }
     /// A plain start for aircraft without a script of their own.
     fn checklist(&mut self) {
@@ -358,7 +402,7 @@ impl Aircraft {
         self.flap_lever.set(0.0); self.fg.flaps.set(0.0);
         self.push();
         if at.engines_running { self.props.set("/fdm/jsbsim/propulsion/set-running", -1.0) }
-        if switches::settles(&self.set) { return self.settle(at) }
+        if self.wire.is_some() { return self.level_off(at) } if switches::settles(&self.set) { return self.settle(at) }
         for e in &self.engines { e.jsb_throttle.set(0.6) }
         if let Err(e) = self.fdm.trim(1) { self.note(format!("trim: {e}")) }
         self.fg.elevator_trim.set(self.jsb.pitch_trim.get());
@@ -366,6 +410,19 @@ impl Aircraft {
         self.fg.rudder.set(-self.jsb.rudder.get());
         for e in &self.engines { e.throttle.set(e.jsb_throttle.get()) }
         self.hand_over();
+    }
+    /// The same for a big jet: its own computer flies it on the spot, with wheels and flaps as they belong to the speed.
+    fn level_off(&mut self, at: &Placement) {
+        const DT: f64 = 1.0 / 30.0; let slow = at.airspeed_kt < 200.0; self.fg.gear_down.set_bool(slow); self.flap_lever.set(if slow { *self.flap_stops.last().unwrap_or(&1.0) } else { 0.0 }); self.flight.on_ground = false;
+        let spot = ["lat-gc-deg", "long-gc-deg", "h-sl-ft"].map(|n| self.props.node(&format!("/fdm/jsbsim/position/{n}"))); let start = spot.each_ref().map(|n| n.get()); for e in &self.engines { e.throttle.set(0.5) }
+        let aim = if slow { at.airspeed_kt * -5.3 } else { 0.0 }; let mut steady = 0; let mut power = 0.5f64; let mut speed = at.airspeed_kt;
+        for i in 0..1500 {
+            if let Some(w) = &mut self.wire { let x = &mut w.wire; x.ap = true; x.athr = false; x.up = wire::Up::Rate(aim); x.side = wire::Side::Heading; x.heading = at.heading; w.shown.1 = [true, false]; w.lamps[0].set_bool(true); if w.words { w.lamps[0].set_str("eng") } }
+            self.advance(DT); for (n, v) in spot.iter().zip(start) { n.set(v) } let f = &self.flight;
+            let (faster, wrong) = ((f.ias_kt - speed) / DT, at.airspeed_kt - f.ias_kt); speed = f.ias_kt; power = (power + (wrong * 0.012 - faster * 0.09).clamp(-0.2, 0.2) * DT).clamp(0.0, 1.0); for e in &self.engines { e.throttle.set(power) }
+            steady = if i > 300 && wrong.abs() < 1.5 && faster.abs() < 0.3 && (f.vs_fpm - aim).abs() < 80.0 && f.roll.abs() < 1.0 { steady + 1 } else { 0 }; if steady > 45 { break }
+        }
+        if let Some(w) = &mut self.wire { w.wire.hold(aim, self.flight.tas_kt); w.shown.1 = [false; 2]; for n in &w.lamps { if w.words { n.set_str("off") } else { n.set_bool(false) } } } self.push(); self.hand_over();
     }
     /// Flies on the spot, hands on the controls, until power, speed and trim agree.
     fn settle(&mut self, at: &Placement) {
@@ -497,7 +554,29 @@ impl Aircraft {
         self.rough += dt; if self.rest_gen > 0.0 { self.rest_gen -= dt; if self.rest_gen <= 0.0 { for k in 1..3 { self.props.node(&format!("/controls/electrical/switches/gen-{k}")).set_bool(true) } } }
         if self.faults.contains(&sim::Fault::Leak) { let all: f64 = self.tanks.iter().map(|t| t.capacity).sum(); for i in 0..self.tanks.len() { let now = self.fdm.tank(i).gallons; if now > 0.0 { self.fdm.set_tank(i, (now - self.tanks[i].capacity.max(all * 0.02) / 720.0 * dt).max(0.0)) } } self.tell_fuel() }
         if self.faults.contains(&sim::Fault::Electrics) && !switches::airliner(&self.set) { for act in [Act::Battery, Act::Alternator] { for n in self.nodes(&act) { if n.get() != 0.0 { assign(&n, 0.0) } } } }
-        let v = self.flight.gs_kt * 0.5144; let want = self.fg.rudder.get().clamp(-1.0, 1.0) * sharp(v); self.nose += (want - self.nose).clamp(-1.8 * dt, 1.8 * dt);
+        let v = self.flight.gs_kt * 0.5144; let want = self.fg.rudder.get().clamp(-1.0, 1.0) * sharp(v); self.nose += (want - self.nose).clamp(-1.8 * dt, 1.8 * dt); self.fly(dt);
+    }
+    /// What the big jet's own computer makes of the stick, the panel and the instruments.
+    fn now(&self, w: &Wired, dt: f64) -> wire::Now {
+        let (f, c, g) = (&self.flight, &self.fg, |i: usize| w.read[i].get()); let loc = w.loc[0].bool() && w.loc[1].bool(); let aside = w.loc[2].get(); let far = w.loc[4].get();
+        wire::Now { dt, qbar: g(0), area: g(1), chord: g(2), span: g(3), iyy: g(4), ixx: g(5), qdot: g(6), pdot: g(7), flaps: g(8), q: self.jsb.q.get(), p: self.jsb.p.get(), alpha: f.alpha, beta: f.beta, pitch: f.pitch, roll: f.roll, heading: f.heading, track: if f.gs_kt > 30.0 { f.track } else { f.heading }, gs: f.gs_kt, tas: f.tas_kt, ias: f.ias_kt, alt: f.alt_ft, vs: f.vs_fpm, agl: f.agl_ft, ground: f.on_ground, lat: f.lat, lon: f.lon, weight: self.jsb.weight.get(),
+            stick: [-c.elevator.get().clamp(-1.0, 1.0), c.aileron.get().clamp(-1.0, 1.0), c.rudder.get().clamp(-1.0, 1.0)], lever: self.engines.first().map_or(0.0, |e| e.throttle.get()), beam: loc.then(|| ((aside / far.max(1.0)).clamp(-1.0, 1.0).asin().to_degrees(), aside, w.loc[3].get())), slope: (loc && self.props.node("/instrumentation/nav[0]/gs-in-range").bool()).then(|| w.loc[5].get()) }
+    }
+    fn fly(&mut self, dt: f64) {
+        let Some(mut w) = self.wire.take() else { return }; let n = self.now(&w, dt); let c = &self.fg;
+        // Its own autopilot may have had a hand on these; the stick belongs to the pilot.
+        c.elevator.set(-self.hands.pitch); c.aileron.set(self.hands.roll); c.rudder.set(self.hands.yaw); let n = wire::Now { stick: [self.hands.pitch, self.hands.roll, self.hands.yaw], ..n };
+        // Knobs and buttons turned on the panel itself.
+        let seen = [0, 1, 2].map(|i| w.windows[i].get()); let ((was, lit), on) = (w.shown, [w.lamp(0), w.lamp(1)]);
+        if seen[0] != was[0] { w.wire.heading = (seen[0] + VARIATION).rem_euclid(360.0) } if seen[1] != was[1] && seen[1] > 0.0 { w.wire.height = seen[1]; if w.wire.ap && matches!(w.wire.up, wire::Up::Level(_) | wire::Up::Change) && !n.ground { w.wire.go(&n) } } if seen[2] != was[2] && seen[2] > 60.0 { w.wire.speed = seen[2] }
+        if on[0] != lit[0] { if on[0] { w.wire.engage(&n); } else { w.wire.release() } } if on[1] != lit[1] { w.wire.athr = on[1] && !n.ground }
+        // The Dreamliner's recordings are as loud at idle as at full power; they follow the engines instead, and its cabin is a quiet one.
+        if self.set.starts_with("787-") { let power = self.engines.iter().map(|e| e.out[15].get()).fold(0.0, f64::max); let p = ((power - 20.0) / 80.0).clamp(0.0, 1.0); self.props.set("/sim/sound/volume", if self.fg.inside.bool() { 0.14 + 0.4 * p } else { 0.7 + 1.3 * p }) }
+        let before = w.wire.ap; w.out = w.wire.update(&n); if !w.wire.route.is_empty() { let at = (w.wire.leg + 1).min(w.wire.route.len()) as f64; self.props.set("/autopilot/route-manager/current-wp", at); self.props.set("/flight-management/flightplan/currentWpt", at); if let Some(p) = w.wire.route.get(w.wire.leg) { self.props.set("/instrumentation/gps/wp/leg-distance-nm", geo::distance_bearing((n.lat, n.lon), (p.1, p.2)).0 / 1852.0) } } if before && !w.wire.ap && !n.ground { self.vm.popups.borrow_mut().push("Autopilot off".into()) }
+        if let Some(p) = w.out.power { for e in &self.engines { e.throttle.set(p) } }
+        let x = &w.wire; let show = [((x.heading - VARIATION).round() + 360.0) % 360.0, (x.height / 10.0).round() * 10.0, x.speed.round()]; if x.ap || x.athr { for (n, v) in w.windows.iter().zip(show) { if n.get() != v { n.set(v) } } } w.shown.0 = [0, 1, 2].map(|i| w.windows[i].get());
+        for (i, v) in [x.ap, x.athr].into_iter().enumerate() { if w.lamp(i) != v { if w.words { w.lamps[i].set_str(if v { "eng" } else { "off" }) } else { w.lamps[i].set_bool(v) } } w.shown.1[i] = v }
+        self.wire = Some(w);
     }
     /// The airliner's own model knows many faults by name.
     fn deep(&self, f: sim::Fault, on: bool) {
@@ -507,16 +586,19 @@ impl Aircraft {
     fn mend(&mut self) { for f in std::mem::take(&mut self.faults) { self.deep(f, false); if f == sim::Fault::Electrics && !switches::airliner(&self.set) { for act in [Act::Battery, Act::Alternator] { for n in self.nodes(&act) { assign(&n, 1.0) } } } } self.flight.faults.clear() }
     /// Gives the nose wheel to a tug, or takes it away again. Only the airliner has a place for one.
     pub fn tow(&mut self, tow: Option<sim::Tow>) {
-        if !switches::airliner(&self.set) || tow.is_none() && self.tow.is_none() { return }
+        if !switches::glass(&self.set) || tow.is_none() && self.tow.is_none() { return }
         if tow.is_some() != self.tow.is_some() { self.pull = 0.0; self.props.node("/sim/model/autopush/connected").set_bool(tow.is_some()); if tow.is_some() { self.props.node("/services/chocks/enable").set_bool(false) } }
-        self.tow = tow; if tow.is_none() { self.tug(0.0) }
+        self.tow = tow; if tow.is_none() { self.tug(0.0); if switches::hook(&self.set) == "pushback" { self.props.set("/sim/model/pushback/position-norm", 0.0); self.props.set("/sim/model/pushback/target-speed-fps", 0.0) } }
     }
     /// The tug pulls along the way the nose wheel points, no harder than it can without shaking anybody.
     fn tug(&mut self, dt: f64) {
-        let force = |me: &Self, lbf: f64, x: f64, y: f64| for (n, v) in [("magnitude", lbf), ("x", x), ("y", y)] { me.props.node(&format!("/fdm/jsbsim/external_reactions/tractor/{n}")).set(v) };
+        let force = |me: &Self, lbf: f64, x: f64, y: f64| for (n, v) in [("magnitude", lbf), ("x", x), ("y", y)] { me.props.node(&format!("/fdm/jsbsim/external_reactions/{}/{n}", switches::hook(&me.set))).set(v) };
         let cmd = self.props.node("/systems/fcs/tiller/autopush-cmd"); let Some(t) = self.tow else { force(self, 0.0, 1.0, 0.0); return cmd.set(0.0) };
         // Against set brakes it does not even try.
-        let held = self.fg.parking.bool(); let steer = t.steer.clamp(-65.0, 65.0); cmd.set(steer / 75.0); let miss = if held { 0.0 } else { t.speed - self.jsb.u.get() * FT };
+        let held = self.fg.parking.bool();
+        // The big Airbuses have a rule of their own that pushes them, at the speed it is told.
+        if switches::hook(&self.set) == "pushback" { let v = if held { 0.0 } else { self.pull + (t.speed / FT - self.pull).clamp(-0.6 * dt, 0.6 * dt) }; self.pull = v; self.props.set("/sim/model/pushback/position-norm", if held { 0.0 } else { 1.0 }); self.props.set("/sim/model/pushback/target-speed-fps", v); let w = self.jsb.weight.get(); self.props.set("/sim/model/pushback/kp", w * 0.04); self.props.set("/sim/model/pushback/ki", w * 0.002); return }
+        let steer = t.steer.clamp(-65.0, 65.0); cmd.set(steer / 75.0); let miss = if held { 0.0 } else { t.speed - self.jsb.u.get() * FT };
         self.pull = if held { 0.0 } else { (self.pull + miss * 0.03 * dt).clamp(-0.05, 0.05) }; let g = if held { 0.0 } else { (miss * 0.06).clamp(-0.03, 0.03) + self.pull }; let (s, c) = steer.to_radians().sin_cos(); force(self, g * self.jsb.weight.get(), c, s)
     }
     /// How the ground under the wheels holds, slows and shakes them, against dry asphalt. Only near it, where it matters.
@@ -531,8 +613,9 @@ impl Aircraft {
         self.fg.elapsed.set(self.elapsed); self.fg.delta.set(dt);
         if self.arming > 0.0 { self.arming -= dt; if self.arming <= 0.0 { self.arming = 1e-9; self.autopilot(Autopilot::Approach); self.arming = 0.0 } }
         self.held.retain_mut(|(n, t)| { *t -= dt; if *t <= 0.0 { assign(n, 0.0) } *t > 0.0 });
+        self.cranking(dt);
         self.rules.update(&self.vm, dt);
-        self.vm.tick(dt); self.follow -= dt; if self.follow <= 0.0 && switches::airliner(&self.set) { self.follow = 0.1; let off = self.props.get("/environment/magnetic-variation-deg"); let _ = self.vm.call_global("_follow", &[self.flight.lat.into(), self.flight.lon.into(), off.into()]).inspect_err(|e| self.vm.error(e.clone())); }
+        self.vm.tick(dt); self.follow -= dt; if self.follow <= 0.0 && switches::glass(&self.set) { self.follow = 0.1; let off = self.props.get("/environment/magnetic-variation-deg"); let _ = self.vm.call_global("_follow", &[self.flight.lat.into(), self.flight.lon.into(), off.into()]).inspect_err(|e| self.vm.error(e.clone())); }
         // Dialogs and the like, which this simulator has no use for.
         self.vm.commands.borrow_mut().clear();
     }
@@ -579,8 +662,9 @@ impl Aircraft {
     fn push(&mut self) {
         let (f, j) = (&self.fg, &self.jsb);
         j.aileron.set(f.aileron.get().clamp(-1.0, 1.0)); j.aileron_trim.set(f.aileron_trim.get()); j.elevator.set(f.elevator.get().clamp(-1.0, 1.0)); j.pitch_trim.set(f.elevator_trim.get());
-        let rudder = f.rudder.get().clamp(-1.0, 1.0);
-        j.rudder.set(-rudder); j.steer.set(if switches::airliner(&self.set) { rudder } else { self.nose }); j.rudder_trim.set(-f.rudder_trim.get()); j.flaps.set(f.flaps.get()); j.speedbrake.set(f.speedbrake.get());
+        let mut rudder = f.rudder.get().clamp(-1.0, 1.0);
+        if let Some(w) = &self.wire { let o = &w.out; j.aileron.set(o.bank); j.elevator.set(-o.nose); j.pitch_trim.set(0.0); j.aileron_trim.set(0.0); rudder = o.turn; for (n, k) in &w.tail { n.set(-o.nose * k) } for n in &w.wings { n.set(o.bank) } }
+        j.rudder.set(-rudder); let nose = match &self.wire { Some(w) => { let v = if let Some(t) = self.tow { t.steer / switches::steers(&self.set) } else if w.wire.up == wire::Up::Rollout { rudder } else { self.nose }; if let Some(p) = &w.nose { p.set(v) } v } None if switches::airliner(&self.set) => rudder, None => self.nose }; j.steer.set(nose); j.rudder_trim.set(-f.rudder_trim.get()); j.flaps.set(f.flaps.get()); j.speedbrake.set(f.speedbrake.get());
         let parked = f.parking.bool() as u8 as f64;
         let fails = |x: sim::Fault| self.faults.contains(&x); let grip = if fails(sim::Fault::Brakes) { 0.0 } else { 1.0 };
         j.left_brake.set(f.left_brake.get().max(parked) * grip); j.right_brake.set(f.right_brake.get().max(parked) * grip); j.gear.set(f.gear_down.bool() as u8 as f64);
@@ -590,6 +674,8 @@ impl Aircraft {
                 e.jsb_throttle.set(0.0); e.jsb_mixture.set(0.0); self.fdm.set_engine(i, EngineInput { magnetos: 0, starter: false, running: false, cutoff: true, reverse: false, condition: e.condition.bool(), generator: false });
                 if switches::airliner(&self.set) { let s = self.props.node(&format!("/engines/engine[{i}]/state")); if s.get() != 0.0 { s.set(0.0) } } continue
             }
+            // Reversers swing out in a second and a half and send a third of the thrust forwards. The Superjumbo only has them on its inner engines; the outer ones stay at idle.
+            if let Some(w) = &self.wire { let (angle, door) = &w.doors[i]; let has = self.engines.len() < 4 || i == 1 || i == 2; let on = e.reverse.bool(); let d = door.get() + ((on && has) as u8 as f64 - door.get()).clamp(-f.delta.get() / 1.5, f.delta.get() / 1.5); door.set(d); if i == 0 { self.props.set("/surface-positions/reverser-norm", d) } angle.set(d * 1.95); if on && (!has || d < 0.9) { e.jsb_throttle.set(0.0) } }
             if i == self.hurt && fails(sim::Fault::Birds) { let t = self.rough; e.jsb_throttle.set(e.throttle.get().min(0.46) * (0.88 + 0.12 * (t * 7.3).sin() * (t * 2.9 + 1.0).sin())) }
             self.fdm.set_engine(i, EngineInput { magnetos: e.magnetos.get() as i32, starter: e.starter.bool(), running: self.fdm.engine(i).running && !(e.out[1].has_value() && !e.out[1].bool()), cutoff: e.cutoff.bool(), reverse: e.reverse.bool(), condition: e.condition.bool(), generator: e.generator.bool() });
         }
@@ -612,12 +698,12 @@ impl Aircraft {
         for (i, t) in self.tanks.iter_mut().enumerate() {
             let s = self.fdm.tank(i);
             t.last = [s.gallons, s.pounds, s.gallons / t.capacity];
-            for (n, v) in [&t.gallons, &t.pounds, &t.share].into_iter().zip(t.last) { n.set(v) }
+            for (n, v) in [&t.gallons, &t.pounds, &t.share].into_iter().zip(t.last) { n.set(v) } if self.wire.is_some() { t.kilos.set(s.pounds * 0.453_592) }
             t.density.set(s.density_ppg);
             gallons += s.gallons; pounds += s.pounds;
             if t.capacity > 1.0 && (t.selected.bool() || s.gallons > 0.01) { room += t.capacity }
         }
-        self.fg.fuel_gal.set(gallons); self.fg.fuel_lb.set(pounds); self.fg.fuel_norm.set(gallons / f64::max(room, 1e-6));
+        self.fg.fuel_gal.set(gallons); self.fg.fuel_lb.set(pounds); if self.wire.is_some() { self.props.set("/consumables/fuel/total-fuel-kg", pounds * 0.453_592) } self.fg.fuel_norm.set(gallons / f64::max(room, 1e-6));
         self.flight.fuel_l = gallons * 3.785_41; self.flight.fuel_max_l = room * 3.785_41;
     }
 
@@ -681,7 +767,7 @@ impl Aircraft {
             ias_kt: if vias > 0.0 { vias } else { j.vc.get() }, tas_kt: j.vt.get(), gs_kt: speed * KT_PER_FPS, vs_fpm: -d * 60.0, alpha: j.alpha.get(), beta: j.beta.get(), on_ground, stall: s.stall_warning, engines, wheels, crashed,
             throttle: self.engines.first().map_or(0.0, |e| e.throttle.get()) * if self.reversed() { -1.0 } else { 1.0 }, mixture: self.nodes(&Act::Mixture)[0].get(), propeller: self.engines.first().map_or(1.0, |e| e.prop.get()), flaps: s.flaps, flap_stop: { let v = self.stop_near(self.flap_lever.get()); self.flap_stops.iter().position(|&x| x == v).unwrap_or(0) as u8 }, flap_last: self.flap_stops.len() as u8 - 1, gear: self.wheels.first().map_or(1.0, |w| w.position.get()), trim: -f.elevator_trim.get(), parking_brake: f.parking.bool(),
             notch: if !switches::airliner(&self.set) { "" } else if self.reversed() { "REV" } else { switches::notch(self.lever(0)).unwrap_or("MAN") },
-            autothrust: self.jet[0].get() > 0.0, autopilot: self.jet[1].get() + self.jet[2].get() > 0.0, rotate_kt: self.rotate_kt,
+            autothrust: self.wire.as_ref().map_or(self.jet[0].get() > 0.0, |w| w.wire.athr), autopilot: self.wire.as_ref().map_or(self.jet[1].get() + self.jet[2].get() > 0.0, |w| w.wire.ap), rotate_kt: self.rotate_kt,
             fuel_l: 0.0, fuel_max_l: 0.0, mass_kg: j.weight.get() * 0.453_592,
         };
         self.tell_fuel();
@@ -712,7 +798,7 @@ impl Aircraft {
             Command::Flaps(steps) => { let at = self.stop_near(self.flap_lever.get()); let i = self.flap_stops.iter().position(|&s| s == at).unwrap_or(0) as i32 + steps; self.flap_lever.set(self.flap_stops[i.clamp(0, self.flap_stops.len() as i32 - 1) as usize]) }
             // Locked while there is weight on the wheels.
             Command::Gear if switches::airliner(&self.set) => { let up = self.props.node("/controls/gear/lever-cockpit").get() < 1.5; self.gear_lever(self.flight.on_ground || up) }
-            Command::Gear => { let retracts = self.props.find("/fdm/jsbsim/gear/unit[0]/pos-norm").is_some() && self.set.starts_with("dhc6"); if retracts { self.fg.gear_down.set_bool(!self.fg.gear_down.bool()) } }
+            Command::Gear => { let retracts = self.props.find("/fdm/jsbsim/gear/unit[0]/pos-norm").is_some() && (self.set.starts_with("dhc6") || switches::jet(&self.set) && !self.flight.on_ground); if retracts { self.fg.gear_down.set_bool(!self.fg.gear_down.bool()) } }
             Command::SpeedBrake => if switches::airliner(&self.set) { if let Err(e) = self.vm.eval("core", "speedbrakeKey();") { self.note(format!("speed brakes: {e}")) } },
             Command::ParkingBrake => self.fg.parking.set_bool(!self.fg.parking.bool()),
             Command::TrimPitch(v) => self.fg.elevator_trim.set((self.fg.elevator_trim.get() - v).clamp(-1.0, 1.0)),
@@ -737,8 +823,8 @@ impl Aircraft {
                     self.props.set("/systems/fire/engine2/temperature", 0.0); self.props.set("/systems/fire/engine1/temperature", 0.0);
                     let words = format!("foreach (var u; engFireDetectorUnits.vector) {{ u.loopOne = 0; u.loopTwo = 0; }} IGNITION.fastStart({});", self.hurt); if let Err(e) = self.vm.eval("systems", &words) { self.note(format!("repair: {e}")) }
                 } else if off { self.command(Command::ReadyToFly) } }
-            Command::ReadyToFly => match switches::start_script(&self.set) { Some((m, s)) => { let brake = self.fg.parking.bool(); if let Err(e) = self.vm.eval(m, s) { self.note(format!("start: {e}")) } self.fg.parking.set_bool(brake) } None => self.checklist() },
-            Command::ShutDown => self.stop(),
+            Command::ReadyToFly => match switches::start_script(&self.set) { Some((m, s)) => { let brake = self.fg.parking.bool(); if let Err(e) = self.vm.eval(m, s) { self.note(format!("start: {e}")) } self.fg.parking.set_bool(brake); if switches::jet(&self.set) { self.crank() } } None => self.checklist() },
+            Command::ShutDown => { self.cranks.clear(); for e in &self.engines { if self.wire.is_some() { e.starter.set_bool(false) } } self.stop() }
             Command::Fuel(share) => self.fill(share),
             Command::Chocks(on) => if let Some(n) = self.props.find("/services/chocks/enable") { n.set_bool(on) },
             Command::GroundPower(on) => if let Some(n) = self.props.find("/controls/electrical/switches/ground-cart") { n.set_bool(on) },
@@ -813,6 +899,15 @@ impl Aircraft {
             if a == Autopilot::Toggle && let Err(e) = self.vm.eval("fcu", "fmgc.Custom.showSpd.setBoolValue(0);") { self.note(format!("autopilot: {e}")) }
             if let Err(e) = self.vm.eval("fcu", &format!("FCUController.{what};")) { self.note(format!("autopilot: {e}")) } return
         }
+        if let Some(mut w) = self.wire.take() {
+            use wire::{Side, Up}; let n = self.now(&w, 1.0 / 60.0); let x = &mut w.wire; let mut say = None;
+            if a != Autopilot::Disconnect && !x.ap && !x.engage(&n) { say = Some("The autopilot needs a hundred feet of air below".to_string()) } else { match a {
+                Autopilot::Toggle => if self.flight.autopilot { x.release() }, Autopilot::Disconnect => x.release(), Autopilot::Heading => { x.side = Side::Heading; x.armed = false }
+                Autopilot::Navigation => if x.leg < x.route.len() { x.side = Side::Route } else { say = Some("There is no route to follow".into()) }, Autopilot::Altitude => x.up = Up::Level((n.alt / 10.0).round() * 10.0),
+                Autopilot::VerticalSpeed(v) => { let now = if let Up::Rate(r) = x.up { r } else { (n.vs / 100.0).round() * 100.0 }; x.up = Up::Rate((now + if v > 0.0 { 200.0 } else { -200.0 }).clamp(-4_000.0, 4_000.0)) }
+                Autopilot::Approach => x.armed = !x.armed || x.side != Side::Beam } }
+            let armed = x.armed; self.wire = Some(w); if a == Autopilot::Approach && armed { self.tune_ahead(); } if let Some(s) = say { self.vm.popups.borrow_mut().push(s) } return
+        }
         if self.props.find("/autopilot/kap140/panel").is_none() { return }
         let button = match a { Autopilot::Toggle | Autopilot::Disconnect => "ap", Autopilot::Heading => "hdg", Autopilot::Navigation => "nav", Autopilot::Approach => "apr", Autopilot::Altitude => "alt", Autopilot::VerticalSpeed(v) => if v > 0.0 { "up" } else { "down" } };
         if a == Autopilot::Disconnect { let n = self.props.node("/autopilot/kap140/settings/ap-disc"); n.set_bool(true); self.held.push((n, 0.3)); return }
@@ -820,7 +915,7 @@ impl Aircraft {
         n.set(1.0); self.held.push((n, if a == Autopilot::Toggle { 0.4 } else { 0.2 }));
     }
     /// An airliner's computers cannot be brought back to the beginning: each flight needs one that has not flown.
-    pub fn spent(&self) -> bool { self.awake && switches::airliner(&self.set) }
+    pub fn spent(&self) -> bool { self.awake && switches::glass(&self.set) }
     pub fn physics(&self) -> &Fdm { &self.fdm }
     pub fn flight(&self) -> &Flight { &self.flight }
     /// Messages the aircraft's scripts want the pilot to read.
@@ -837,7 +932,7 @@ impl Aircraft {
     pub fn sounds(&self) -> Option<PathBuf> { self.paths.find(&self.props.node("/sim/sound/path").str(), None) }
     fn find_liveries(&mut self) {
         // Where the aircraft says they are, and a few more of our own.
-        let asked = self.props.node("/sim/model/livery-dir").str(); let own = asked.split_once("/Models/").map_or("Models/Liveries".into(), |(_, p)| format!("Models/{p}")); let more = if asked.contains("A320-family") { "assets/aircraft/a320/liveries" } else { "assets/aircraft/none" };
+        let asked = switches::paints(&self.set).map_or_else(|| self.props.node("/sim/model/livery-dir").str(), String::from); let own = asked.split_once("/Models/").map_or("Models/Liveries".into(), |(_, p)| format!("Models/{p}")); let more = if asked.contains("A320-family") { "assets/aircraft/a320/liveries" } else { "assets/aircraft/none" };
         let mut files: Vec<PathBuf> = [self.paths.aircraft.join(own), sim::root().join(more)].iter().flat_map(|d| { let mut f: Vec<PathBuf> = std::fs::read_dir(d).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "xml")).collect()).unwrap_or_default(); f.sort(); f }).collect();
         for f in files.drain(..) {
             let mut missing = vec![]; let doc = plist::load_private(&self.props, &f, &self.paths, &mut missing);

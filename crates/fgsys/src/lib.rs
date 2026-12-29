@@ -3,5 +3,6 @@ pub mod command;
 pub mod expr;
 pub mod rules;
 pub mod switches;
+pub mod wire;
 mod aircraft;
 pub use aircraft::Aircraft;

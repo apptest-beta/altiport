@@ -67,7 +67,7 @@ impl Cond {
         let cmp = |c, neg| -> Result<Cond, String> { let k = n.children(); if k.len() < 2 { return Err(format!("<{}> needs two sides", n.name())) } Ok(Cond::Cmp { how: Cmp2(c, neg), a: Side2(Side::read(p, &k[0])?), b: Side2(Side::read(p, &k[1])?) }) };
         Ok(match n.name().as_str() {
             "property" => Cond::Prop(p.node(n.str().trim())), "value" => Cond::Prop(n.clone()), "not" => Cond::Not(Box::new(Self::read(p, n)?)), "and" => Cond::All(kids()?), "or" => Cond::Any(kids()?), "true" => Cond::Always, "false" => Cond::Never,
-            "less-than" => cmp(Cmp::Lt, false)?, "greater-than" => cmp(Cmp::Gt, false)?, "equals" => cmp(Cmp::Eq, false)?, "not-equals" => cmp(Cmp::Eq, true)?, "less-than-equals" => cmp(Cmp::Gt, true)?, "greater-than-equals" => cmp(Cmp::Lt, true)?,
+            "less-than" => cmp(Cmp::Lt, false)?, "greater-than" => cmp(Cmp::Gt, false)?, "equals" => cmp(Cmp::Eq, false)?, "not-equals" | "not-equal" => cmp(Cmp::Eq, true)?, "less-than-equals" => cmp(Cmp::Gt, true)?, "greater-than-equals" => cmp(Cmp::Lt, true)?,
             t => return Err(format!("unknown condition <{t}>")),
         })
     }

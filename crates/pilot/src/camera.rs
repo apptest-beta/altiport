@@ -182,7 +182,7 @@ pub(crate) fn place(mut eye: ResMut<Eye>, mut c: ResMut<Cameras>, flight: Res<Fl
     let step = if replay.on { replay.step(dt) } else if paused.0 { 0.0 } else { dt };
     c.time += step;
     // Rough size, so that big aircraft are seen from further off.
-    let size = match sim::aircraft(&setup.aircraft).seats { 100.. => 3.4, 9.. => 1.8, _ => 1.0 };
+    let size = match sim::aircraft(&setup.aircraft).seats { 400.. => 6.2, 200.. => 5.2, 100.. => 3.4, 9.. => 1.8, _ => 1.0 };
     let level = level_at(flight.pos);
     let heading = flight.heading.to_radians();
     if jumped {
@@ -306,6 +306,7 @@ fn watch(eye: &mut Eye, c: &mut Cameras, duty: &Duty, moves: &Movements, at: DVe
 /// A seat at a window on the left, just clear of the hull so that nothing of the cabin wall is in the picture: the place, the heading and the pitch in degrees. The A320's are those its makers give.
 fn window(aircraft: &str, engine: bool) -> (DVec3, f64, f64) {
     let ((x, y, z), way, tip) = match (aircraft, engine) {
+        ("b789" | "b78x", true) => ((-2.95, 1.75, -9.5), 232.0, -14.0), ("b789" | "b78x", false) => ((-2.95, 1.75, 9.5), 305.0, -10.0), ("a359", true) => ((-3.05, 1.75, -12.5), 232.0, -14.0), ("a359", false) => ((-3.05, 1.75, 6.5), 305.0, -10.0), ("a388", true) => ((-3.62, -1.7, -7.0), 235.0, -12.0), ("a388", false) => ((-3.62, 1.0, 14.0), 312.0, -12.0),
         ("a320", true) => ((-2.18, 1.319, -6.79), 240.0, -18.0), ("a320", false) => ((-2.2, 1.319, 3.2), 300.0, -12.0),
         ("dhc6", true) => ((-1.0, 0.6, 2.5), 335.0, 8.0), ("dhc6", false) => ((-1.0, 0.6, 2.5), 310.0, 8.0),
         ("pc6", true) => ((-0.75, 0.6, 4.6), 350.0, -4.0), ("pc6", false) => ((-0.75, 0.6, 5.4), 322.0, 4.0),
@@ -314,7 +315,7 @@ fn window(aircraft: &str, engine: bool) -> (DVec3, f64, f64) {
     }; (DVec3::new(x, y, z), way, tip)
 }
 /// Under the tail, where the wheels are seen to turn, fold and touch.
-fn belly(aircraft: &str) -> (DVec3, f64) { let ((y, z), tip) = match aircraft { "a320" => ((-1.9, 8.0), -2.0), "dhc6" => ((-1.0, 5.0), -3.0), "pc6" => ((-0.6, 9.0), -3.0), "dr400" => ((-0.6, 3.0), -3.0), _ => ((-0.9, 4.2), -3.0) }; (DVec3::new(0.0, y, z), tip) }
+fn belly(aircraft: &str) -> (DVec3, f64) { let ((y, z), tip) = match aircraft { "a320" => ((-1.9, 8.0), -2.0), "b789" | "b78x" | "a359" => ((-2.1, 13.0), -2.0), "a388" => ((-7.0, 24.0), 0.0), "dhc6" => ((-1.0, 5.0), -3.0), "pc6" => ((-0.6, 9.0), -3.0), "dr400" => ((-0.6, 3.0), -3.0), _ => ((-0.9, 4.2), -3.0) }; (DVec3::new(0.0, y, z), tip) }
 /// An airfield from above. The camera glides after what is asked for.
 fn overlook(eye: &mut Eye, c: &mut Cameras, want: Above, ground: impl Fn(f64, f64) -> f64, dt: f64) {
     // One comes down to it from a little higher and to one side.

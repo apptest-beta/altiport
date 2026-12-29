@@ -15,6 +15,13 @@ pub const A388: Frame = Frame { size: 2, half: 39.9, nose: 34.7, tail: 38.0, bas
 impl Frame { /// How far behind an A320's middle its own has to stand for its nose to be where the A320's would be.
     pub fn back(&self) -> f64 { self.nose - A320.nose } }
 
+/// The airliners the player can fly: their measures, and how far behind the middle of the player's own model those have theirs.
+pub fn flown(id: &str) -> Option<(&'static Frame, f64)> { Some(match id { "a320" => (&A320, 0.0), "b789" => (&B789, 2.13), "b78x" => (&B78X, 2.13), "a359" => (&A359, 0.66), "a388" => (&A388, 12.0), _ => return None }) }
+/// How far ahead of the middle of the player's model an A320 would have its own if their noses were at the same place. Stands, stairs and bridges reckon from there.
+pub fn mark(id: &str) -> f64 { flown(id).map_or(0.0, |(f, zero)| f.nose - zero - A320.nose) }
+/// Longer than an A320.
+pub fn big(id: &str) -> bool { flown(id).is_some_and(|f| f.0.size > 0) }
+
 /// A body in the paint of one airline, and the name that airline goes by on the radio.
 #[derive(Debug)] pub struct Liner { pub file: &'static str, pub call: &'static str, pub frame: &'static Frame }
 const fn liner(file: &'static str, call: &'static str, frame: &'static Frame) -> Liner { Liner { file, call, frame } }

@@ -148,7 +148,7 @@ pub(crate) fn fly(mut hands: ResMut<Hands>, mut pilot: ResMut<Pilot>, input: Res
     let dt = time.delta_secs_f64().min(0.1);
     let quick = 0.8 + 1.2 * settings.sensitivity as f64;
     // An airliner's computers know how much is enough at any speed, and keep the ball centred by themselves.
-    let jet = switches::airliner(sim::aircraft(&setup.aircraft).set); let limit = if jet { 1.0 } else { reach(flight.ias_kt) }; let force = if jet { 1.0 } else { pull(flight.ias_kt) };
+    let jet = switches::glass(sim::aircraft(&setup.aircraft).set); let limit = if jet { 1.0 } else { reach(flight.ias_kt) }; let force = if jet { 1.0 } else { pull(flight.ias_kt) };
     use Action::*;
     let centre = input.pressed_now(CentreControls);
     if centre { (h.roll, h.pitch, h.yaw, h.mouse, h.side) = default() }

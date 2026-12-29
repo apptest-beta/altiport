@@ -7,7 +7,7 @@ const REDIST = 'C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/V
 const skip = /[\\/](\.git|\.github|\.gitignore|\.gitattributes|node_modules)$|\.(xcf|blend\d?|psd|kra|orig|bak|zip|rar|7z)$/i; let left = 0;
 const copy = (from, dest) => fs.cpSync(at(from), path.join(to, dest ?? from), { recursive: true, dereference: true, filter: f => { if (!skip.test(f)) return true; left++; return false } });
 fs.mkdirSync(to, { recursive: true }); fs.copyFileSync(at('play/Altiport.exe'), path.join(to, 'Altiport.exe')); copy('play/assets', 'assets'); copy('assets-src/fgdata'); copy('docs/credits', 'credits');
-for (const d of ['c172p', 'x-DR400-dauphin/DR400-dauphin', 'x-dhc6/dhc6', 'x-PC-6/PC-6', 'x-a320/A320-family']) copy('assets-src/aircraft/' + d);
+for (const d of ['c172p', 'x-DR400-dauphin/DR400-dauphin', 'x-dhc6/dhc6', 'x-PC-6/PC-6', 'x-a320/A320-family', 'x-787-family/787-family', 'x-A350XWB/A350XWB', 'x-A380-omega/A380-omega']) copy('assets-src/aircraft/' + d);
 for (const f of ['msvcp140', 'vcruntime140', 'vcruntime140_1']) fs.copyFileSync(`${REDIST}/${f}.dll`, path.join(to, f + '.dll')); for (const d of ['data', 'photos', 'shots']) fs.mkdirSync(path.join(to, d));
 fs.writeFileSync(path.join(to, 'READ ME FIRST.txt'), `ALTIPORT - test version
 
@@ -17,7 +17,7 @@ fs.writeFileSync(path.join(to, 'READ ME FIRST.txt'), `ALTIPORT - test version
 4. Stay online: the map downloads while you fly, so the first minutes at a new place are the slowest. Expect 100 to 200 MB for each new area.
 
 Keys: K lists them all. J is the radio: file a flight plan there, then ask for clearance. Enter types to air traffic control.
-In the Airbus, D opens the flight computer. "Be the controller" in the menu puts you in the tower.
+In the A320, D opens the flight computer. The 787, A350 and A380 take the flight plan you file by radio. "Be the controller" in the menu puts you in the tower.
 
 Needs: Windows 10 or 11 (64-bit) and a proper graphics card. If it stutters, choose lower graphics in the settings.
 If it crashes, send back the file data\\last-crash.txt.

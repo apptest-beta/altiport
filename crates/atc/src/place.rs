@@ -140,8 +140,12 @@ impl Place {
     /// The parking place somebody stands on, by its number in [`Airport::places`].
     pub fn stand_at(&self, p: DVec2) -> Option<usize> { self.a.places().iter().enumerate().map(|(i, s)| (i, self.local((s.lat, s.lon)).distance(p))).filter(|s| s.1 < 22.0).min_by(|a, b| a.1.total_cmp(&b.1)).map(|s| s.0) }
     /// The nearest free parking places that suit an aircraft, by their numbers in [`Airport::places`]: gates for an airliner, open stands for others.
-    pub fn free_stands(&self, from: DVec2, airliner: bool, planes: &[Plane]) -> Vec<usize> {
-        let room = if airliner { 45.0 } else { 22.0 }; let places = self.a.places(); let own = self.a.stands.len(); let resting = |s: &Stand| self.a.spots.iter().enumerate().any(|(k, o)| geo::distance_bearing((s.lat, s.lon), (o.0.lat, o.0.lon)).0 < room * 0.7 && scenery::resting(self.a, k));
+    /// `half` is half an airliner's span; the wide ones need more room to the next one that stands there, where that can be had.
+    pub fn free_stands(&self, from: DVec2, half: Option<f64>, planes: &[Plane]) -> Vec<usize> {
+        let room = half.map_or(22.0, |h| h.max(17.1) + 27.9); let all = self.stands_with(room, from, half.is_some(), planes); if all.is_empty() && room > 45.0 { self.stands_with(45.0, from, true, planes) } else { all }
+    }
+    fn stands_with(&self, room: f64, from: DVec2, airliner: bool, planes: &[Plane]) -> Vec<usize> {
+        let places = self.a.places(); let own = self.a.stands.len(); let resting = |s: &Stand| self.a.spots.iter().enumerate().any(|(k, o)| geo::distance_bearing((s.lat, s.lon), (o.0.lat, o.0.lon)).0 < room * 0.7 && scenery::resting(self.a, k));
         let mut all: Vec<(usize, f64)> = places.iter().enumerate().filter(|(i, s)| { let p = self.local((s.lat, s.lon)); let taken = planes.iter().any(|o| o.on_ground && self.local(o.at).distance(p) < room); !taken && (*i < own && !airliner || !resting(s)) && self.net.nearest(p).is_some_and(|n| n.1 < 90.0) })
             .map(|(i, s)| (i, self.local((s.lat, s.lon)).distance(from) + if (i < own) == airliner { 3_000.0 } else { 0.0 })).collect();
         all.sort_by(|a, b| a.1.total_cmp(&b.1)); all.into_iter().map(|a| a.0).collect()

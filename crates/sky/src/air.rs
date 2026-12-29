@@ -35,7 +35,7 @@ pub fn wake(wakes: &[Wake], at: DVec3, up: DVec3) -> DVec3 {
     sum / share.max(1.0)
 }
 /// Half the wing span, metres.
-fn half_span(aircraft: &str) -> f64 { match aircraft { "a320" => 17.0, "dhc6" => 9.9, "pc6" => 7.9, "dr400" => 4.4, _ => 5.5 } }
+fn half_span(aircraft: &str) -> f64 { if let Some((f, _)) = common::liner::flown(aircraft) { return f.half } match aircraft { "dhc6" => 9.9, "pc6" => 7.9, "dr400" => 4.4, _ => 5.5 } }
 
 #[allow(clippy::too_many_arguments)]
 pub fn blow(traffic: Res<Traffic>, setup: Res<Setup>, time: Res<Time>, weather: Res<Weather>, flight: Res<Flight>, eye: Res<Eye>, sun: Res<Sun>, land: Option<Res<Land>>, stage: Res<State<Stage>>, mut air: ResMut<Air>) {

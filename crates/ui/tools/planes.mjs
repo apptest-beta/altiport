@@ -2,12 +2,16 @@
 //   node crates/ui/tools/planes.mjs [id]
 import fs from 'node:fs'; import path from 'node:path'; import { load, bounds } from './ac3d.mjs'; import { encode } from './png.mjs';
 const root = path.resolve(import.meta.dirname, '../../..'), dir = path.join(root, 'assets-src/aircraft'), FINE = 4, SCALE = 72; // pixels a metre
-const GLASS = /glas|window(?!frame)/i;
+const GLASS = /glas|window(?!frame)|windscreen|windshield/i;
 const PLANES = {
   c172p: { files: ['c172p/Models/c172-common.ac'], skip: /hotspot|plug|\.fast|blocker|interior|panel|seat|carpet|cover|pitotflag|chock|tiedown|flood|damage|light|courtesy|float|ski|beaconoff|vent|strobe|handle/i },
   dr400: { files: ['x-DR400-dauphin/DR400-dauphin/Models/dr400.ac'], skip: /-int$|seat|panel|flaps-axis|light/i },
   dhc6: { files: ['x-dhc6/dhc6/Models/dhc-6.ac', 'x-dhc6/dhc6/Models/wheels.ac'], skip: /disk|interior|bluntnose|float|hotspot|ski|taxilight|lndlight|strobe|flare|navlights|landing_light|panel|seat|spinner.rot/i },
   pc6: { files: ['x-PC-6/PC-6/Models/porter.ac'], skip: /interiour|panel|siege|seat|banquette|colonne|yoke|throttle|condition|feather|trim(?!mer)|flaps_manette|click|parking_brake|tailwheel_lock|texts|cabin_light|ics\.|fuel_valve|tirette|extinguisher|support_soa|trapdoorcover|\.light$|video/i },
+  b789: { scale: 36, files: ['x-787-family/787-family/Models/787-9.ac', 'x-787-family/787-family/Models/GEnx.ac'], skip: /light|lite|beacon|lenz|turnoff|landlt|tlight|lights|logolts|winglts|windows-|lead2|^wing$|fan1|fanb|ring$/i },
+  b78x: { scale: 36, files: ['x-787-family/787-family/Models/787-10.ac', 'x-787-family/787-family/Models/Trent1000.ac'], skip: /light|lite|beacon|lenz|turnoff|landlt|tlight|lights|logolts|winglts|windows-|lead2|^wing$|fan1|fanb|ring$/i },
+  a359: { scale: 36, files: ['x-A350XWB/A350XWB/Models/A350XWB-900.ac'], skip: /lamp|wing\.text/i },
+  a388: { scale: 36, files: ['x-A380-omega/A380-omega/Models/a380.ac', 'x-A380-omega/A380-omega/Models/trent900.ac'], skip: /static_disc|shadow|^poly$|FTF/i },
   // Half as fine, being five times as long.
   a320: { scale: 36, files: ['x-a320/A320-family/Models/Fuselage/res/A320-216.ac', 'x-a320/A320-family/Models/Fuselage/res/CFMLEAP1A.ac'], skip: /\.Inner|Placards|^ULD|WingtipFence|^navglass$|^LightWing|CargoDoorAct|^Rat$|RatSpinner|^NurbsPath|MLG(Gear|Wing)Door/ },
 };
