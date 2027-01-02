@@ -1,4 +1,4 @@
-The playable test version of Altiport, 29 December 2026.
+The playable test version of Altiport, 30 December 2026.
 
 Download `Altiport-test.zip`, unzip the whole folder and start `Altiport.exe`. "READ ME FIRST.txt" inside says the rest.
 
