@@ -85,6 +85,8 @@ impl Model {
     /// Hangs up a lamp or a bulb, in body axes: `place` turns -z to where it shines. It is as bright as `on` says.
     pub fn add_lamp(&mut self, lamp: Lamp, on: fgsys::expr::Expr) { self.rig.lamps.push(rig::LampRig { joint: 0, local: lamp.place, dim: on }); self.lamps.push(lamp) }
     pub fn add_glow(&mut self, glow: Glow, on: fgsys::expr::Expr) { self.rig.glows.push(rig::GlowRig { joint: 0, local: glow.place, effect: None, dim: on }); self.glows.push(glow) }
+    /// How fast this part is spun round by its joints, as an axis in body axes as long as the radians turned in a second, and a point on the axle.
+    pub fn spin(&self, part: usize) -> Option<(Vec3, Vec3)> { self.rig.spin(self.rig.hung.get(part)?.joint) }
     /// Works out every part for this moment. `eye` is the camera in body axes, for parts that turn towards it or depend on distance.
     pub fn update(&mut self, dt: f64, eye: Vec3) { self.refresh(dt, eye, false) }
     /// The mouse went down or up on a control. While it stays down, call `hold` every frame so repeating buttons repeat.

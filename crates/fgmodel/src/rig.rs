@@ -41,6 +41,16 @@ pub(crate) struct Rig {
     pub paths: Paths, pub known: HashMap<PathBuf, usize>, pub clock: f64,
 }
 
+impl Rig {
+    pub fn spin(&self, mut at: usize) -> Option<(Vec3, Vec3)> {
+        let mut sum: Option<(Vec3, Vec3)> = None;
+        loop {
+            let j = &self.joints[at]; let up = (j.parent < at).then_some(j.parent);
+            if let Kind::Spin { rpm, axis, centre, .. } = &j.op.kind && j.op.cond.test() { let over = up.map_or(Affine3A::IDENTITY, |p| self.joints[p].world.place); sum.get_or_insert((Vec3::ZERO, over.transform_point3(*centre))).0 += over.transform_vector3(*axis).normalize_or_zero() * (rpm.get() * std::f64::consts::TAU / 60.0) as f32 }
+            match up { Some(p) => at = p, None => return sum }
+        }
+    }
+}
 /// Finds a texture as the model names it and gives it a number.
 pub(crate) fn texture(name: &str, dir: &Path, paths: &Paths, known: &mut HashMap<PathBuf, usize>, textures: &mut Vec<PathBuf>) -> Option<usize> {
     let name = name.trim().replace('\\', "/");
