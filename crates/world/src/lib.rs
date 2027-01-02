@@ -1,6 +1,7 @@
 //! The real ground: heights, aerial photos, tree heights, buildings, water and airports, fetched from open map servers and kept on disk.
 //! No engine code. A [`World`] is cheap to clone and safe to use from any thread.
 mod airports;
+pub mod decks;
 mod eu;
 mod holland;
 mod live;
@@ -321,7 +322,7 @@ impl Inner {
                 if !rough { self.keep(&file, bytemuck::cast_slice(&h)) } h
             }
         };
-        if t.z >= SURVEY_ZOOM { airports::grade(t, CELLS, &mut h); }
+        if t.z >= SURVEY_ZOOM { airports::grade(t, CELLS, &mut h); decks::lay(t, &mut h) }
         let (min, max) = h.iter().fold((f32::MAX, f32::MIN), |(a, b), &v| (a.min(v), b.max(v)));
         let h = Arc::new(Heights { tile: t, h, min, max });
         let mut all = self.heights.lock().unwrap();
